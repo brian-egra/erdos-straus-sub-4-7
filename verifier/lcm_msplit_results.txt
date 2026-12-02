@@ -1,0 +1,19 @@
+=== FULL-LCM M-SPLITTING BENCHMARK (ALL k <= Z, INCLUDING PRIME POWERS) ===
+Prime range q in [2000, 150000], count = 13545
+
+--- m = 4 (r0 = 1, comparing squarefree k vs all k <= Z via M = lcm(1..Z)) ---
+    Z         A_sf        A_all All/Sf Gain  Theory Gain    Hits_all  Collisions     QR_Obst
+    1      4.24348      4.24348     1.0000x      1.0000x      168937           0     100.00%
+    9      6.48555      6.79756     1.0481x      1.0541x      268286           0     100.00%
+   19      7.58392      7.89594     1.0411x      1.0452x      314149           0     100.00%
+   31      7.76718      8.30434     1.0692x      1.0729x      333615           0     100.00%
+   53      7.93272      8.54357     1.0770x      1.0813x      348888           0     100.00%
+
+--- m = 5 (r0 = 1, comparing squarefree k vs all k <= Z via M = lcm(1..Z)) ---
+    Z         A_sf        A_all All/Sf Gain  Theory Gain    Hits_all  Collisions     QR_Obst
+    1      3.19936      3.19936     1.0000x      1.0000x      127784           0         N/A
+    9      5.28109      6.10831     1.1566x      1.1860x      239974           0         N/A
+   19      6.17539      7.15224     1.1582x      1.2123x      282843           0         N/A
+   31      6.40539      7.52504     1.1748x      1.2251x      300353           0         N/A
+   53      6.75219      7.97301     1.1808x      1.2404x      321659           0         N/A
+

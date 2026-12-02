@@ -1,0 +1,2002 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Sub-4/7 Pointwise Upper Bounds for the Erdos-Straus-Schinzel Conjecture},
+  pdfauthor={Brian Daley}
+]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+\allowdisplaybreaks
+\raggedbottom
+
+\DeclareMathOperator{\li}{li}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\lcm}{lcm}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+
+\title[Sub-$4/7$ Pointwise Bounds for the Erd\H{o}s--Straus--Schinzel Conjecture]{%
+  Sub-\texorpdfstring{$4/7$}{4/7} Pointwise Upper Bounds for the\\
+  Erd\H{o}s--Straus--Schinzel Conjecture}
+
+\author{Brian Daley}
+\address{Egra}
+\email{brian@egra.ai}
+\date{December 2026}
+
+\subjclass[2020]{Primary 11D68; Secondary 11D45, 11N36, 68V20}
+\keywords{Erd\H{o}s--Straus conjecture, Schinzel conjecture, Egyptian fractions,
+Pad\'e--Vandermonde method, Bombieri--Pila method, determinant method,
+large sieve, formal verification, Lean~4}
+
+\begin{document}
+
+\begin{abstract}
+For a fixed integer $m \ge 4$ and a prime $p$, let $f_m(p)$ denote the number
+of positive integer solutions $(x, y, z)$ to the Egyptian fraction equation
+$m/p = 1/x + 1/y + 1/z$. We establish, to the best of our knowledge, the first
+unconditional sub-$3/5$ pointwise upper bounds for the total count $f_m(p)$ at
+prime denominators, breaking the standing $3/5$ barrier of Elsholtz--Tao
+($2013$) and Elsholtz--Planitzer ($2020$) in three stages: reaching $7/12$,
+and then dropping strictly below $29/50$ and $4/7$. First, a $(1, 3)$ [$7 \times 7$] Pad\'e--Vandermonde
+reduction paired with an all-degree linear-in-$c$ divisibility identity yields
+an elementary, zero-calculus proof of $f_m(p) \ll_m p^{7/12 + O_m(1/\log\log p)}$.
+Second, a general $(R_0, K)$ two-stage integer column reduction, an exhaustive
+conic and parabola classification ($\Delta = 2$), and Bombieri--Pila's theorem
+($\Delta \ge 3$) give $f_m(p) \ll_{m, \varepsilon} p^{E_{\mathrm{BP}} + \varepsilon}$
+with $E_{\mathrm{BP}} = (6330 + 70\sqrt{43})/11723 = 0.5791197\ldots < 29/50$
+(and $6760/11657 < 29/50$ already from $(1, 4) + (45, 55)$). Third, proving a
+mandatory weighted-height lower bound $\|F_*\|_{L, D} \gg_{m, \Delta} p/B$ for
+surviving Type~I curves together with a self-contained multi-prime
+Shifted-Vertex Pl\"ucker determinant bound for $\Delta \in \{3, 4, 5\}$ and
+Bombieri--Pila for $\Delta \ge 6$, we prove unconditionally for every
+$\varepsilon > 0$ that
+\[
+  f_m(p) \ll_{m,\varepsilon} p^{E_\infty + \varepsilon},
+  \qquad
+  E_\infty := \frac{33 + 3\sqrt{33}}{88}
+  = 0.57083736295\ldots < \frac{4}{7} < \frac{29}{50} < \frac{7}{12} < \frac{3}{5},
+\]
+with the concrete finite triple $(1, 4) + (1, 5) + (72, 105)$ already yielding
+$f_m(p) \ll_{m,\varepsilon} p^{34089/59665 + \varepsilon} < p^{4/7 + \varepsilon}$.
+
+As a secondary methodological application, we present \emph{full-$\lcm$
+$M$-splitting} in the Montgomery--Vaughan large sieve. This improves Vaughan's
+$1970$ single-multiplier baseline $N\exp(-c_m (\log N)^{2/3})$ by a factor
+$(\log\log N)^{1/3}$ in the exponent ($c_4 > 0.1869$, $c_5 > 0.1651$), while
+earlier $2026$ preprints already claim stronger exceptional-set exponents $5/7$
+and $3/4$. Auxiliary algebraic, witness, root-height, and integer LP
+implications (including the concrete $(1, 3)$ [$7 \times 7$] reduction and
+finite and outer-bracket limiting polytope certificates) are checked in three
+zero-dependency Lean~4 files ($2{,}763$ lines, standard core axioms only);
+neither main counting theorem is proved end-to-end in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+In $1948$, Erd\H{o}s and Straus conjectured that for every integer $n \ge 2$
+the Egyptian fraction equation
+\begin{equation}\label{eq:ess}
+  \frac{m}{n} = \frac{1}{x} + \frac{1}{y} + \frac{1}{z}
+\end{equation}
+is solvable in positive integers $x, y, z$ when $m = 4$. Sierpi\'nski ($1956$)
+posed the analogous conjecture for $m = 5$, and Schinzel ($1956$) generalized
+the question to every fixed integer $m \ge 4$ for all sufficiently large
+$n \ge n_0(m)$ (see~\cite{Vaughan1970,ElsholtzTao2013}).
+
+Let $f_m(n)$ denote the number of positive integer solutions $(x, y, z)$ to
+\eqref{eq:ess}. Understanding the pointwise worst-case growth of $f_m(n)$---and
+in particular of $f_m(p)$ for primes $p$, to which the solvability of
+\eqref{eq:ess} reduces---is a central quantitative problem in the study of unit
+fractions. For general denominators $n$, Browning and
+Elsholtz~\cite[Theorem~2]{BrowningElsholtz2011} established the upper bound
+$f_m(n) \ll_\varepsilon (n/m)^{2/3} n^\varepsilon$. For primes $p$, Elsholtz
+and Tao~\cite{ElsholtzTao2013} introduced the exact Type~I/Type~II structural
+decomposition of \eqref{eq:ess}, proved the prime-sum bounds
+\[
+  N (\log N)^2 \ll \sum_{p \le N} f_4(p) \ll N (\log N)^2 \log\log N
+\]
+(corresponding to a per-prime average of $\ll (\log N)^3 \log\log N$ over
+primes $p \le N$), and deduced the pointwise prime bound
+\begin{equation}\label{eq:et}
+  f_m(p) \ll_m p^{3/5 + O(1/\log\log p)} \qquad (3/5 = 0.6000)
+\end{equation}
+via a product-of-divisors argument (reformulated in Section~\ref{subsec:type12}
+as a five-inequality dyadic polytope with exact vertex $3/5$; see
+\cite[Proposition~1.7 and Remark~1.10]{ElsholtzTao2013}). Elsholtz and
+Planitzer~\cite{ElsholtzPlanitzer2020} subsequently extended the exponent $3/5$
+to general denominators, proving $f_m(n) \ll_{m, \varepsilon} n^{3/5 + \varepsilon}$
+for fixed~$m$.
+
+Our main theorem establishes, to the best of our knowledge, the first
+unconditional sub-$3/5$ pointwise upper bound for the total count $f_m(p)$ at
+prime denominators, advancing in three stages: reaching $7/12$, and then
+crossing strictly below $29/50$ and $4/7$.
+
+\begin{theorem}[Zero-Calculus $7/12$, Sub-$29/50$, and Sub-$4/7$ Prime Bounds]\label{thm:pointwise}
+Fix an integer $m \ge 4$. For every prime $p > m$:
+\begin{enumerate}
+  \item[(i)] \emph{(Zero-Calculus $7/12$ Bound.)}
+  There is a completely elementary, zero-calculus proof (using only the
+  $(1, 3)$ [$7 \times 7$] Pad\'e--Vandermonde column reduction and an algebraic
+  linear-in-$c$ divisibility identity) showing that
+  \begin{equation}\label{eq:712}
+    f_m(p) \ll_m p^{7/12 + O_m(1/\log\log p)}
+    \qquad (7/12 = 0.58333\ldots).
+  \end{equation}
+  \item[(ii)] \emph{(Pure Bombieri--Pila Sub-$29/50$ Bound.)}
+  Using a general $(R_0, K)$ two-stage integer Pad\'e--Vandermonde reduction,
+  an exhaustive elementary conic and parabola classification ($\Delta = 2$),
+  and Bombieri--Pila's theorem~\cite{BombieriPila1989} for $\Delta \ge 3$, we
+  obtain for every $\varepsilon > 0$ that
+  \begin{equation}\label{eq:sub712}
+    f_m(p) \ll_{m,\varepsilon} p^{E_{\mathrm{BP}} + \varepsilon},
+    \qquad
+    E_{\mathrm{BP}} := \frac{6330 + 70\sqrt{43}}{11723}
+    = 0.57911973869\ldots < \frac{29}{50} = 0.58 < \frac{7}{12},
+  \end{equation}
+  with the concrete finite pair $(1, 4) + (45, 55)$ already yielding
+  $f_m(p) \ll_{m,\varepsilon} p^{6760/11657 + \varepsilon} < p^{29/50 + \varepsilon}$.
+  \item[(iii)] \emph{(Sub-$4/7$ Bound via Weighted-Height Pl\"ucker Saving.)}
+  Incorporating the mandatory weighted-height lower bound
+  $\|F_*\|_{L, D} \gg_{m,\Delta} p/B$ together with our self-contained
+  multi-prime Shifted-Vertex Pl\"ucker determinant bound for
+  $\Delta \in \{3, 4, 5\}$ (cf.~\cite{BrowningHeathBrown2005,Browning2009,CCDN2020})
+  and Bombieri--Pila's theorem for $\Delta \ge 6$, we prove for every
+  $\varepsilon > 0$ that
+  \begin{equation}\label{eq:sub47}
+    f_m(p) \ll_{m,\varepsilon} p^{E_\infty + \varepsilon},
+    \qquad
+    E_\infty := \frac{33 + 3\sqrt{33}}{88}
+    = 0.57083736295\ldots < \frac{4}{7} = 0.57142857\ldots,
+  \end{equation}
+  improving the $3/5$ barrier by $-0.02916\ldots$ in the exponent.
+  Moreover, using only the three concrete finite Pad\'e--Vandermonde matrices
+  $(1, 4)$ [$9 \times 9$], $(1, 5)$ [$11 \times 11$], and $(72, 105)$,
+  \begin{equation}\label{eq:47-finite}
+    f_m(p) \ll_{m,\varepsilon} p^{34089/59665 + \varepsilon}
+    = p^{0.57133998\ldots + \varepsilon} < p^{4/7 + \varepsilon}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:records} summarizes the progression of unconditional pointwise
+upper bounds for \eqref{eq:ess}.
+
+\begin{table}[tbp]
+\centering
+\caption{Unconditional pointwise upper bounds on $f_m(n)$ and $f_m(p)$ for
+$m/n = 1/x + 1/y + 1/z$ ($m \ge 4$ fixed).}
+\label{tab:records}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Qty. & Bound & Method \\
+\midrule
+Browning--Elsholtz (2011) \cite{BrowningElsholtz2011} & $f_m(n)$ &
+  $(n/m)^{2/3} n^\varepsilon$ ($0.66667\ldots$) &
+  Divisor and lattice parametrizations \\
+Elsholtz--Tao (2013) \cite{ElsholtzTao2013} & $f_m(p)$ &
+  $p^{3/5 + O(1/\log\log p)}$ ($0.6000$) &
+  Five classical Type~I/II divisor bounds \\
+Elsholtz--Planitzer (2020) \cite{ElsholtzPlanitzer2020} & $f_m(n)$ &
+  $n^{3/5 + \varepsilon}$ ($0.6000$) &
+  Extended divisor bounds for general $n$ \\
+\midrule
+\textbf{Theorem~\ref{thm:pointwise}(i)} & $f_m(p)$ &
+  $p^{7/12 + O_m(1/\log\log p)}$ ($0.58333\ldots$) &
+  $(1, 3)$ Pad\'e, zero-calculus elimination \\
+\textbf{Theorem~\ref{thm:pointwise}(ii)} & $f_m(p)$ &
+  $p^{6760/11657+\varepsilon}$, $p^{0.57912+\varepsilon}$ &
+  $(R_0, K)$ Pad\'e + conics + Bombieri--Pila \\
+\textbf{Theorem~\ref{thm:pointwise}(iii)} & $f_m(p)$ &
+  $p^{34089/59665+\varepsilon}$, $p^{0.57084+\varepsilon}$ &
+  Weighted height + Pl\"ucker + Bombieri--Pila \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The descent from $3/5$ through $7/12$ and $29/50$ down to
+$E_\infty = (33 + 3\sqrt{33})/88 = 0.570837\ldots < 4/7$ hinges on two new
+structural mechanisms for Type~I solutions $m a b c d = p(b + c) + d$:
+\begin{itemize}
+  \item \emph{Local Pad\'e--Vandermonde elimination in $w = a d - N_b$.}
+  Fixing $b$ and localizing $a d = N_b + w$ to a subinterval of integer length
+  $L$ turns the Type~I identity into $(r_* + m b w) c = p b + d$ with
+  $|m b w / r_*| \le 1/8$. A two-stage integer column reduction
+  (Lemma~\ref{lem:pade-general}) forces a low-degree polynomial $F(w, c) = 0$
+  on all solutions in the subinterval. Linear-in-$c$ factors are killed
+  completely algebraically via $w + N_b = a d$, $c + b = d\ell$, and
+  $\gcd(a, \ell) = 1$ (Theorem~\ref{thm:zero-calc}), already yielding $7/12$
+  with zero calculus, while quadratic curves ($\Delta = 2$) are classified
+  exhaustively via Pell equations and a parabola divisibility identity
+  (Lemma~\ref{lem:conic}).
+  \item \emph{Mandatory weighted height and multi-prime Shifted-Vertex Pl\"ucker
+  saving.} Every surviving absolutely irreducible curve $\widehat{H}(w, d) = 0$
+  of degree $\Delta \ge 3$ must vanish at $(-N_b, 0)$ (otherwise
+  $d \mid \widehat{H}(-N_b, 0)$ reduces the count via the divisor bound), which
+  by a three-line Cauchy root inequality forces its weighted norm on
+  $[0, L] \times [0, D]$ to satisfy $\|F_*\|_{L, D} \gg_{m, \Delta} p/B \approx p^{0.571}$
+  (Lemma~\ref{lem:weighted-height}). Shifting a large grid evaluation to the
+  vertex $z^\Delta$, extracting $c_*^R \mid \det(V_{\mathcal{B}_M})$ by
+  Grassmann--Pl\"ucker duality, and covering all non-singular integer points by
+  a bounded number of smooth-reduction primes near $Q'$ saves
+  $(p/B)^{1/\Delta^2}$ over $(L D)^{1/\Delta}$ for $\Delta \in \{3, 4, 5\}$
+  (Lemma~\ref{lem:bhb}), while Bombieri--Pila handles $\Delta \ge 6$. At the
+  self-supporting ratio $\gamma_{\mathrm{opt}} = (3 + \sqrt{33})/6$, a
+  three-term dual certificate cancels all dyadic variables identically to yield
+  $E_\infty = (33 + 3\sqrt{33})/88$, while an outer-bracket linear program
+  eliminates all $29$ remaining sub-branches simultaneously.
+\end{itemize}
+
+As a secondary methodological application of our Type~II arithmetic
+parametrization, Section~\ref{sec:vaughan} also records an elementary
+\emph{full-$\lcm$ $M$-splitting} refinement of Vaughan's $1970$ large-sieve
+bound~\cite{Vaughan1970} on the exceptional sets $E_m(N)$ and
+$E_m^{\mathrm{prime}}(N)$ (counting integers $n \in [2, N]$ and primes $p \le N$
+with no distinct-denominator solution to \eqref{eq:ess}). We explicitly note
+that earlier $2026$ preprints already claim stronger exceptional-set exponents
+$5/7$ and $3/4$---specifically Kandukoori, Ramesh, and
+Kumar~\cite{KandukooriRameshKumar2026} (July $2026$, exponent $3/4$ for fixed
+$m \ge 4$), Dahan~\cite{Dahan2026} (November $2026$, exponent $5/7$ with a
+double-logarithmic loss for $m = 4$), and Trybushnyi~\cite{Trybushnyi2026}
+(November $2026$, exponent $3/4$ uniformly over a range of numerators). Those
+cited preprints use positive integer denominators, whereas
+Theorem~\ref{thm:vaughan} constructs pairwise distinct positive denominators
+(asymptotically equivalent for fixed $m \ge 4$ and $n > 2 m^2$ by the classical
+repeated-denominator replacement; cf.~\cite{BloomElsholtz2022}). Moreover,
+Trybushnyi~\cite[\S\S 1.2 and 5]{Trybushnyi2026} already uses splitting into
+unit classes modulo a product of small primes, divisor closure, and
+reciprocal-density cancellation, and Dahan~\cite{Dahan2026} likewise conditions
+on a small modulus. We make no priority claim on exceptional-set exponents; the
+specific methodological contribution of Theorem~\ref{thm:vaughan} is the
+full-$\lcm$ prime-power multiplier calculation with its injectivity cutoff
+$k \le K_{\max} < m b d$ and explicit Dedekind-$\psi$ constants inside the
+Montgomery--Vaughan large sieve.
+
+\begin{theorem}[Secondary Methodological Result: Full-$\lcm$ $M$-Splitting]\label{thm:vaughan}
+Fix an integer $m \ge 4$, and define
+\begin{equation}\label{eq:Cpsi}
+  C_\psi^{\mathrm{sf}}(m) := \frac{\varphi(m)}{m}
+  \prod_{p \nmid m} \left(1 - \frac{2}{p(p+1)}\right),
+  \qquad
+  C_\psi^{\mathrm{all}}(m) := \frac{\varphi(m)}{m}
+  \prod_{p \nmid m} \left(1 - \frac{1}{p(p+1)}\right),
+\end{equation}
+together with
+\begin{equation}\label{eq:c-lcm}
+  c_{\mathrm{lcm}}^{(Z)}(m) := 3 e^{-2/3}
+  \left(\frac{3 C_\psi^{\mathrm{all}}(m)}{64\pi^2 \varphi(m)}\right)^{1/3},
+  \qquad
+  c_{\mathrm{lcm}}^{(\mathrm{full})}(m) := e^{\gamma/3}\, c_{\mathrm{lcm}}^{(Z)}(m),
+\end{equation}
+where $\gamma = 0.57721566\ldots$ is the Euler--Mascheroni constant.
+\begin{enumerate}
+  \item[(i)] \emph{(Full-$\lcm$ Large-Sieve Bound.)}
+  For every $\delta > 0$,
+  \begin{equation}\label{eq:super-vaughan}
+    E_m^{\mathrm{prime}}(N) \le E_m(N) \ll_{m,\delta}
+    N \exp\!\Bigl(-\bigl(c_{\mathrm{lcm}}^{(\mathrm{full})}(m) - \delta\bigr)
+    (\log N)^{2/3}(\log\log N)^{1/3}\Bigr),
+  \end{equation}
+  improving Vaughan's $1970$ single-multiplier baseline $N\exp(-c_m(\log N)^{2/3})$
+  by $(\log\log N)^{1/3}$ in the exponent, with explicit constants
+  $c_{\mathrm{lcm}}^{(\mathrm{full})}(4) > 0.1869$,
+  $c_{\mathrm{lcm}}^{(\mathrm{full})}(5) > 0.1651$, and
+  $c_{\mathrm{lcm}}^{(\mathrm{full})}(6) > 0.1681$ (and $> 0.2084$, $> 0.2015$
+  under the exact $1/\varphi(m b d)$ Euler product of Remark~\ref{rem:exact-phi}).
+  \item[(ii)] \emph{(Gronwall Multiplier Bound.)}
+  For any splitting modulus $M \le N^{1-\varepsilon}$, Gronwall's
+  theorem~\cite{Gronwall1913} bounds the total Dedekind-$\psi$ multiplier
+  amplification by
+  \[
+    \sum_{\substack{k \mid M \\ \gcd(k, m) = 1}} \frac{1}{\psi(k)}
+    \le \frac{\sigma(M)}{M}
+    \le \bigl(e^\gamma + o(1)\bigr)\log\log N.
+  \]
+  For the full-$\lcm$ modulus $M = \lcm(1, \dots, Z)$ of
+  Proposition~\ref{prop:weight-A}, optimizing our resulting lower bound
+  $L_{r_0}(Q) \ge \frac{1}{2} A_{r_0}^s / s!$ at a general large-sieve level
+  $Q = N^\theta$ ($\theta \in (0, 1)$) produces the saving
+  $1/L_{r_0}(Q) \le \exp(-c\,\theta^{2/3}(\log N)^{2/3}(\log\log N)^{1/3})$,
+  while the numerator $H + Q^2$ in \eqref{eq:montgomery} still enters the
+  exceptional-set count (an arbitrary modulus $M$ need not attain this
+  gain---for instance $M = 1$ gives multiplier sum~$1$---and this calculation
+  does not upper-bound $L_{r_0}(Q)$ itself).
+\end{enumerate}
+\end{theorem}
+
+Finally, Section~\ref{sec:verify} documents our exact rational and
+quadratic-field Python verifiers, multithreaded C++20 witness benchmarks, and
+three zero-dependency Lean~4 files ($2{,}763$ lines total, standard core axioms
+only) checking auxiliary algebraic, witness, root-height, and integer
+linear-programming implications (explicitly scoped in
+Section~\ref{subsec:lean-audit}, noting that neither main counting theorem is
+proved end-to-end in Lean~4).
+
+The remainder of the paper is organized as follows.
+Section~\ref{sec:zero-calc} develops the Type~I/II framework, the all-degree
+zero-calculus linear-in-$c$ elimination, and the proof of
+Theorem~\ref{thm:pointwise}(i).
+Section~\ref{sec:sub712} establishes the general $(R_0, K)$ two-stage integer
+column reduction, the elementary conic and parabola classification, and the
+proof of Theorem~\ref{thm:pointwise}(ii).
+Section~\ref{sec:sub47} proves the mandatory weighted-height lower bound and
+gives a self-contained multi-prime Shifted-Vertex Pl\"ucker proof of the
+weighted-height determinant bound, completing Theorem~\ref{thm:pointwise}(iii).
+Section~\ref{sec:vaughan} proves the secondary methodological result
+Theorem~\ref{thm:vaughan}.
+Section~\ref{sec:verify} reports our computational audits and auxiliary Lean~4
+formalization inventory.
+
+\section{Zero-Calculus \texorpdfstring{$7/12$}{7/12} Bound for Primes (Proof of \texorpdfstring{Theorem~\ref{thm:pointwise}(i)}{Theorem 1.1(i)})}\label{sec:zero-calc}
+
+Throughout Sections~\ref{sec:zero-calc}--\ref{sec:sub47}, fix an integer
+$m \ge 4$ and let $p > m$ be a sufficiently large prime.
+
+\subsection{Type~I / Type~II dichotomy and classical divisor bounds}\label{subsec:type12}
+
+Following Elsholtz and Tao~\cite{ElsholtzTao2013}, up to permutation of
+$(x, y, z)$ and $O_m(1)$ solutions with $p \mid x, y, z$, every positive
+integer solution to $m/p = 1/x + 1/y + 1/z$ belongs to one of two families:
+\begin{itemize}
+  \item \textbf{Type~II:} $(x, y, z) = (a b c,\, p a d b,\, p a d c)$ with
+  $\gcd(b, c) = 1$ and $m a b c d = p d + b + c$;
+  \item \textbf{Type~I:} $(x, y, z) = (p a b c,\, a d b,\, a d c)$ with
+  $\gcd(b, c) = 1$ and
+  \begin{equation}\label{eq:typeI}
+    m a b c d = p (b + c) + d.
+  \end{equation}
+\end{itemize}
+The constructive direction (each parameter tuple yields a solution) is checked
+in \texttt{\footnotesize typeII\_yields\_sol} and
+\texttt{\footnotesize typeI\_yields\_sol}. For Type~II solutions with $b \le c$,
+Elsholtz and Tao~\cite[Proposition~1.7 and Remark~1.10]{ElsholtzTao2013} give
+$f_{\mathrm{II}, m}(p) \ll_m p^{2/5 + O(1/\log\log p)}$: indeed, since
+$b + c \le 2 c \le \frac{1}{2} m a b c d$ for $m \ge 4$, we have
+$A B C \asymp_m p$ in any dyadic box $a \in [A, 2A)$, $b \in [B, 2B)$,
+$c \in [C, 2C)$, $d \in [D, 2D)$, and writing $e := (b + c)/d \in [1, 4 C/D)$
+(since $b + c \le 2 c < 4 C$ and $d \ge D$) gives $m a b c = p + e$ (at most
+$\ll_m p/(A B D)$ values of $e$, each
+determining $(a, b, c, d)$ to $p^{O(1/\log\log p)}$ choices), while the exact
+identities $(m a b d - 1)(m a b c - p) = m a b^2 + p$,
+$(m a b d - 1)(m a c d - 1) = m a p d^2 + 1$, and $c(m a b d - 1) = p d + b$
+bound the box count by $\min(A B, A D, B D) p^{O(1/\log\log p)}$; taking the
+weighted combination $(2, 1, 1, 1)$ of the resulting four exponent inequalities
+(checked in \texttt{\footnotesize typeII\_exponent\_two\_fifths}) yields
+$E \le 2/5 + O(1/\log\log p)$. It therefore suffices to bound Type~I tuples
+$(a, b, c, d)$ solving \eqref{eq:typeI} with $\gcd(b, c) = 1$ and (by symmetry)
+$b \le c$.
+
+Rearranging \eqref{eq:typeI} yields three exact identities
+(\texttt{\small typeI\_div\_bd}, \texttt{\small typeI\_div\_ad},
+\texttt{\small typeI\_div\_ab}):
+\begin{equation}\label{eq:div-ids}
+\begin{aligned}
+  (m a b d - p)(m a c d - p) &= p^2 + m a d^2, \\
+  (m a b d - p)(m a b c - 1) &= p(m a b^2 + 1),
+  \qquad
+  (m a b d - p) c = p b + d.
+\end{aligned}
+\end{equation}
+Set $r := m a b d - p \ge 1$. If $p \mid d$, then writing $d = p d'$ gives
+$m a b c d' = b + c + d'$, leaving $O_m(1)$ solutions. Thus $p \nmid d$, so
+$\ell := (b + c)/d \in \N_{\ge 1}$, and \eqref{eq:typeI} yields
+(\texttt{typeI\_r\_ell}, \texttt{typeI\_gcd\_a\_ell}, \texttt{typeI\_r\_upper}):
+\begin{equation}\label{eq:r-ell-id}
+  r c = p b + d,
+  \qquad
+  r \ell = m a b^2 + 1,
+  \qquad
+  \gcd(a, \ell) = 1,
+  \qquad
+  m a b (d \ell - b) = p \ell + 1,
+  \qquad
+  r \le 2 p.
+\end{equation}
+
+Decompose $(a, b, d, r)$ into $O((\log p)^4)$ dyadic boxes
+$a \in [A, 2A)$, $b \in [B, 2B)$, $d \in [D, 2D)$, $r \in [R, 2R)$, so
+$A B D \asymp_m p$ and $R \le 2 p$. Let $N$ be the number of Type~I solutions
+in a fixed box. Choosing $(a, d)$, $(a, b)$, $(b, d)$, $r$, or $\ell$ in
+\eqref{eq:div-ids}--\eqref{eq:r-ell-id} yields our five-inequality dyadic
+reformulation of the divisor-parameter estimate in
+Elsholtz--Tao~\cite[Proposition~1.7 and Remark~1.10]{ElsholtzTao2013}:
+\begin{equation}\label{eq:classical5}
+  N \ll_m \min\!\left(
+    \frac{p B}{D R} + 1,\;
+    R,\;
+    \frac{p}{B},\;
+    \frac{p}{D},\;
+    B D
+  \right) p^{O(1/\log\log p)}.
+\end{equation}
+In log-base-$p$ exponents
+$(\alpha, \beta, \gamma, \rho, E) := (\log_p A, \log_p B, \log_p D, \log_p R, \log_p N)$
+with $\alpha + \beta + \gamma = 1 + O_m(1/\log p)$ and $0 \le \rho \le 1 + O_m(1/\log p)$,
+\eqref{eq:classical5} reads
+\begin{equation}\label{eq:exp5}
+  E \le \min\bigl(1 + \beta - \gamma - \rho,\; \rho,\; 1 - \beta,\; 1 - \gamma,\; \beta + \gamma\bigr)
+  + O_m\!\left(\frac{1}{\log\log p}\right),
+\end{equation}
+which maximizes at $(\alpha, \beta, \gamma, \rho) = (2/5, 2/5, 1/5, 3/5)$ with
+$E = 3/5$ (\texttt{\small typeI\_classical\_three\_fifths} and
+\texttt{\small typeI\_classical\_tight}). We may henceforth assume
+\begin{equation}\label{eq:nontriv-box}
+  1 + \beta - \gamma - \rho \ge 0,
+  \qquad
+  R > 16 m B,
+  \qquad
+  R > 8 D,
+\end{equation}
+since otherwise \eqref{eq:exp5} immediately implies $E \le 1/2 + O_m(1/\log\log p)$.
+
+\subsection{Zero-calculus linear-in-\texorpdfstring{$c$}{c} elimination and the \texorpdfstring{$(1, 3)$ [$7 \times 7$]}{(1, 3) [7 x 7]} reduction}\label{subsec:zero-calc}
+
+Fix $b \in [B, 2B)$. Since $m a b d = p + r \in [p + R, p + 2R)$ and $a \ge A$,
+$d \ge D$, every solution in the dyadic box has $t := a d \in \Z$ satisfying
+\[
+  N_b^{(0)} := \max\!\left(\lceil A D \rceil,\; \left\lceil \frac{p + R}{m b} \right\rceil\right)
+  \le t
+  \le \left\lfloor \frac{p + 2R}{m b} \right\rfloor,
+\]
+an integer range of cardinality at most $1 + R/(m b) \le 1 + R/(m B)$. Given
+any integer subinterval length $L \in \Z_{\ge 1}$ with $L \le \frac{R}{16 m B}$,
+partition this integer range into at most
+$1 + \lceil (R/(m b) + 1)/(L + 1) \rceil \ll 1 + R/(m B L)$ discrete
+subintervals $I = [N_b, N_b + L] \cap \Z$ with \emph{integer} left endpoints
+$N_b = N_b^{(0)} + j(L + 1) \in \Z$. Whenever $I$ contains at least one
+solution in the dyadic box, its integer left endpoint satisfies $N_b \ge A D$
+and $r_* := m b N_b - p \in [R, 2R)$ (since $N_b \ge (p + R)/(m b)$ and
+$m b N_b - p \le m b t - p = r < 2R$). For every solution in $I$, setting
+$w := a d - N_b \in [0, L] \cap \Z$ gives $r = r_* + m b w$, and
+\eqref{eq:r-ell-id} yields the exact local system
+\begin{equation}\label{eq:local-sys}
+  (r_* + m b w) c = p b + d,
+  \qquad
+  w + N_b = a d,
+  \qquad
+  c + b = d \ell,
+  \qquad
+  \gcd(a, \ell) = 1,
+\end{equation}
+with $0 \le \frac{m b w}{r_*} \le \frac{m (2 B)\cdot R/(16 m B)}{R} = \frac{1}{8}$.
+
+\begin{theorem}[All-degree zero-calculus linear-in-$c$ elimination]\label{thm:zero-calc}
+Let $H(w, c) = Q(w) c + P(w) \in \Z[w, c]$ be a nonzero irreducible polynomial
+with $Q(w) \not\equiv 0$, $\deg_w P, \deg_w Q \le \Delta_0$, and height
+$\|H\|_\infty \le p^{C_0}$. Then the number of Type~I solutions in $I$ lying on
+$H(w, c) = 0$ is at most $p^{O_{m, \Delta_0, C_0}(1/\log\log p)}$.
+\end{theorem}
+
+\begin{proof}
+Since $H(w, c)$ is irreducible in $\Z[w, c]$ and $Q \not\equiv 0$, we have
+$\gcd_{\Q[w]}(P, Q) = 1$.
+
+\emph{Case~1: $\deg Q \ge 1$.}
+The Sylvester resultant $R_{P Q} := \Res_w(P, Q) \in \Z \setminus \{0\}$
+satisfies $|R_{P Q}| \le p^{O_{\Delta_0, C_0}(1)}$ and
+$Q(w) \mid P(w) \implies Q(w) \mid R_{P Q}$. This leaves at most
+$2\tau(|R_{P Q}|) = p^{O(1/\log\log p)}$ values of $Q(w)$, each giving at most
+$\Delta_0$ roots $w$, and each $w$ fixes $a d = w + N_b$ (at most
+$\tau(w + N_b)$ solutions).
+
+\emph{Case~2: $\deg Q = 0$, so $Q(w) = q_0 \in \Z \setminus \{0\}$.}
+By the integer polynomial remainder identity (\texttt{polyEval\_sub\_dvd}),
+$P(w) - P(-N_b) = (w + N_b) S(w)$ for some $S \in \Z[w]$. Substituting
+$w + N_b = d a$ and $c = d \ell - b$ from \eqref{eq:local-sys} into
+$q_0 c + P(w) = 0$ yields (\texttt{linear\_c\_zero\_calculus\_killer}):
+\begin{equation}\label{eq:lin-c-id}
+  d \bigl(q_0 \ell + a S(w)\bigr) + \bigl(P(-N_b) - b q_0\bigr) = 0.
+\end{equation}
+If $P(-N_b) - b q_0 \ne 0$, then $d \mid (P(-N_b) - b q_0)$ gives at most
+$2\tau(|P(-N_b) - b q_0|) = p^{O(1/\log\log p)}$ choices of $d$; for each $d$,
+$(r_* + m b w) P(w) + q_0(p b + d) = 0$ does not vanish identically (since
+evaluating at $w = -r_*/(m b)$ gives $q_0(p b + d) \ne 0$), leaving at most
+$\Delta_0 + 1$ roots $w$. If $P(-N_b) - b q_0 = 0$, cancelling $d > 0$ from
+\eqref{eq:lin-c-id} gives $a \mid q_0 \ell$, and $\gcd(a, \ell) = 1$ forces
+$a \mid q_0 \ne 0$; this leaves at most $\tau(|q_0|)$ choices of $a$, and for
+each $(a, b)$ the divisor identity \eqref{eq:div-ids} leaves at most
+$\tau(p(m a b^2 + 1)) = p^{O(1/\log\log p)}$ solutions.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pointwise}(i)]
+Set $L_{\mathrm{real}} := \min\bigl(\frac{R}{16 m B},\; \frac{1}{6}\bigl(\frac{R^4}{p B D^3}\bigr)^{1/9}\bigr)$
+and $L := \lfloor L_{\mathrm{real}} \rfloor \in \Z_{\ge 0}$.
+
+If $L = 0$ (i.e., $L_{\mathrm{real}} < 1$), we simply count each integer
+$t = a d \in [N_b^{(0)}, \lfloor (p + 2R)/(m b) \rfloor]$ individually: for
+each $b \in [B, 2B)$ there are at most $1 + R/(m B)$ values of $t$, each giving
+at most $\tau(t) = p^{O(1/\log\log p)}$ pairs $(a, d)$ (which determine $c$
+uniquely). Since $L_{\mathrm{real}} < 1$ implies $R < R/L_{\mathrm{real}}$, the
+total count is
+\[
+  N \ll \bigl(B + R\bigr) p^{O(1/\log\log p)}
+    \ll \left(B + \frac{R}{L_{\mathrm{real}}}\right) p^{O(1/\log\log p)}
+    \ll_m \bigl(B + (p B D^3 R^5)^{1/9}\bigr) p^{O(1/\log\log p)}.
+\]
+
+Now assume $L \ge 1$. For any $7$ Type~I solutions $(w_j, c_j, d_j)$
+($1 \le j \le 7$) in a fixed discrete subinterval $I = [N_b, N_b + L] \cap \Z$,
+form the $7 \times 7$ integer matrix $M_{\mathrm{orig}}$ with rows
+$(1, w_j, w_j^2, c_j, c_j w_j, c_j w_j^2, c_j w_j^3)$.
+Applying the exact column reduction formalized in \texttt{det7\_pade\_reduction}
+(the $(R_0, K) = (1, 3)$ case of Lemma~\ref{lem:pade-general} below) yields
+$(m b)^3 r_*^3 \det(M_{\mathrm{orig}}) = \det(M_{\mathrm{red}})$, whose columns
+are $1, w, w^2, d, d w, d w^2$, together with the exact cubic Pad\'e remainder
+formalized as \texttt{pade\_cubic\_remainder}:
+\[
+  r_*^3 c - (p b + d)\bigl(r_*^2 - r_*(m b w) + (m b w)^2\bigr)
+  = -\frac{(p b + d)(m b w)^3}{r_* + m b w}.
+\]
+By the Leibniz bound (checked for general $n \times n$ integer matrices in
+\texttt{det\_leibniz\_bound}, with the vanishing implication checked in
+\texttt{pade\_det7\_vanishes}), we have
+$R\, |\det(M_{\mathrm{red}})| \le 1290240\, m^3 p B^4 D^3 L^9$, so
+$|\det(M_{\mathrm{orig}})| < 1$ (hence $\det(M_{\mathrm{orig}}) = 0$ on every
+$7$-tuple in $I$) since $L \le L_{\mathrm{real}}$.
+Cofactor expansion then yields a nonzero $F(w, c) \in \Z[w, c]$ with
+$\deg_c F \le 1$, $\deg_w F \le 3$, and $\|F\|_\infty \le p^{O(1)}$ vanishing
+on all solutions in $I$. Every irreducible factor $H$ of $F$ with
+$\deg_c H = 0$ is a nonzero univariate polynomial $H(w) \in \Z[w]$ of degree
+$\le 3$, leaving at most $3$ values of $w$ and hence
+$\le 3\max_w \tau(w + N_b) = p^{O(1/\log\log p)}$ solutions via $a d = w + N_b$;
+every irreducible factor with $\deg_c H = 1$ is eliminated to
+$p^{O(1/\log\log p)}$ solutions by Theorem~\ref{thm:zero-calc}.
+Summing over $b \in [B, 2B)$ and all $O(1 + R/(m B L))$ subintervals $I$
+(noting $L \ge L_{\mathrm{real}}/2$ when $L \ge 1$) yields in both cases
+$L = 0$ and $L \ge 1$ that
+\begin{equation}\label{eq:bound-13}
+  E \le \max\!\left(\beta,\; \frac{1 + \beta + 3\gamma + 5\rho}{9}\right)
+        + O_m\!\left(\frac{1}{\log\log p}\right).
+\end{equation}
+If $E \le \beta + O(1/\log\log p)$, then $E \le \min(\beta, 1 - \beta) + o(1) \le 1/2 + o(1)$.
+Otherwise, the exact linear combination
+\[
+  24 E \le (1 + \beta + 3\gamma + 5\rho) + 5(1 + \beta - \gamma - \rho)
+           + 8(1 - \beta) + 2(\beta + \gamma) + O_m\!\left(\frac{1}{\log\log p}\right)
+       = 14 + O_m\!\left(\frac{1}{\log\log p}\right)
+\]
+gives $E \le 7/12 + O_m(1/\log\log p)$, proving \eqref{eq:712} completely
+algebraically with zero calculus.
+\end{proof}
+
+\begin{remark}[The $(1, 4)$ and $(1, 5)$ elementary bounds]\label{rem:14-15}
+Applying the identical argument (including the $L = 0$ case) to
+$(R_0, K) = (1, 4)$ ($9 \times 9$, \texttt{pade\_quartic\_remainder}) and
+$(R_0, K) = (1, 5)$ ($11 \times 11$, \texttt{pade\_quintic\_remainder}) yields
+the completely elementary bounds
+\begin{equation}\label{eq:bound-14-15}
+\begin{aligned}
+  E &\le \max\!\left(\beta,\; \frac{1 + \beta + 4\gamma + 11\rho}{16}\right)
+         + O_m\!\left(\frac{1}{\log\log p}\right), \\
+  E &\le \max\!\left(\beta,\; \frac{1 + \beta + 5\gamma + 19\rho}{25}\right)
+         + O_m\!\left(\frac{1}{\log\log p}\right),
+\end{aligned}
+\end{equation}
+which serve as the exact lower-order partners in Sections~\ref{sec:sub712}
+and~\ref{sec:sub47}.
+\end{remark}
+
+\section{General \texorpdfstring{$(R_0, K)$}{(R0, K)} Reduction, Conics, and Pure Bombieri--Pila Bounds}\label{sec:sub712}
+
+\subsection{General \texorpdfstring{$(R_0, K)$}{(R0, K)} two-stage integer column reduction}\label{subsec:pade-general}
+
+Fix positive integers $R_0, K \ge 1$, and form the $M \times M$ integer matrix
+$M_{\mathrm{orig}}$ ($M = \frac{1}{2}(R_0 + 1)(2 K + R_0)$) over the monomial
+basis $\mathcal{B}_{R_0, K} = \{(u, s) : 0 \le u \le R_0,\; 0 \le s \le K + u - 1\}$
+evaluated on any $M$ distinct Type~I solutions $(w_j, c_j, d_j)$ in a discrete
+subinterval $I = [N_b, N_b + L] \cap \Z$ ($L \ge 1$, $N_b \in \Z$).
+
+\begin{lemma}[Exact two-stage integer column reduction]\label{lem:pade-general}
+There exists an integer matrix $M_{\mathrm{red}}$ obtained from
+$M_{\mathrm{orig}}$ by invertible column operations over $\Q$ such that
+\begin{equation}\label{eq:det-scale}
+  S_{R_0, K} \det(M_{\mathrm{orig}}) = \det(M_{\mathrm{red}}),
+  \qquad
+  S_{R_0, K} := (m b)^{E_{m b}} \, r_*^{E_{r_*}},
+\end{equation}
+with $E_{m b} = \sum_{u=0}^{R_0}(u K + \frac{u(u-1)}{2})$ and
+$E_{r_*} = \sum_{u=1}^{R_0}\sum_{j=0}^{u-1}(K + u - j - 1)$, whose entries on
+any row satisfying $(r_* + m b w)c = p b + d$ are:
+\begin{enumerate}
+  \item \emph{Pure columns} $(u, u + t)$ ($0 \le u \le R_0$, $0 \le t \le K - 1$):
+  entry $d^u w^t$;
+  \item \emph{Mixed columns} $(u, j)$ ($0 \le j < u \le R_0$, $v := u - j \ge 1$):
+  exact negative-binomial Taylor remainder
+  \begin{equation}\label{eq:neg-binom-rem}
+    d^j \cdot \frac{(p b + d)^v (-m b w)^K r_*^{v - 1} P_{v, K}(-m b w / r_*)}{(r_* + m b w)^v},
+  \end{equation}
+  where $P_{v, K}(q) := q^{-K}\!\left(1 - (1 - q)^v \sum_{t=0}^{K-1}\binom{v - 1 + t}{t} q^t\right) \in \Z[q]$
+  has degree at most $v - 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Stage~1.} For $j = 1, \dots, R_0$, iterate $u = R_0$ down to $j$ and
+$s = K + u - 1$ down to $j$, replacing column $(u, s)$ by
+$(m b)\,\mathrm{col}(u, s) + r_*\,\mathrm{col}(u, s - 1) - (p b)\,\mathrm{col}(u - 1, s - 1)$.
+By \texttt{pade\_shift\_general}, this transforms column $(u, s)$ inductively
+into $d^j c^{u - j} w^{s - j}$, leaving $d^u w^t$ in pure columns $(u, u + t)$
+and $d^j c^{u - j}$ in mixed columns $(u, j)$ with scaling $(m b)^{E_{m b}}$.
+
+\emph{Stage~2.} For each mixed column $(u, j)$ ($v = u - j$), scale by
+$r_*^{K + v - 1}$ and subtract
+\[
+  \sum_{t=0}^{K-1}\binom{v-1+t}{t} r_*^{K-1-t}(-m b)^t
+  \sum_{h=0}^v \binom{v}{h}(p b)^{v-h}\,\mathrm{col}(j+h,\, j+h+t),
+\]
+using only pure columns ($j + h \le u \le R_0$). Writing $q := -m b w / r_*$
+and $c = \frac{p b + d}{r_*(1 - q)}$ yields
+\begin{align*}
+  r_*^{K + v - 1} d^j c^v
+  &- d^j (p b + d)^v \sum_{t=0}^{K-1} \binom{v - 1 + t}{t} r_*^{K - 1} q^t \\
+  &= \frac{d^j (p b + d)^v r_*^{K - 1}}{(1 - q)^v}
+     \left(1 - (1 - q)^v \sum_{t=0}^{K-1} \binom{v - 1 + t}{t} q^t\right),
+\end{align*}
+which equals \eqref{eq:neg-binom-rem}; since $(1 - q)^{-v} = \sum_{t=0}^\infty \binom{v-1+t}{t} q^t$,
+$P_{v, K}(q) \in \Z[q]$ has degree $\le v - 1$.
+\end{proof}
+
+Balancing the Leibniz bound on $M_{\mathrm{red}}$ against $S_{R_0, K}$ gives
+\[
+  |\det(M_{\mathrm{orig}})|
+  \ll_{m, R_0, K}
+  \left(\frac{D}{B}\right)^{c_{d b}}
+  \left(\frac{p B}{R}\right)^{c_{1 b r}}
+  \left(\frac{B}{R}\right)^{c_{b r}}
+  L^{C_L},
+\]
+where
+\begin{align*}
+  C_L &= \frac{K (R_0 + 1)(K + R_0 - 1)}{2}, &
+  c_{d b} &= \frac{K R_0 (R_0 + 1)}{2} + \frac{R_0 (R_0^2 - 1)}{6}, \\
+  c_{1 b r} &= \frac{R_0 (R_0 + 1)(R_0 + 2)}{6}, &
+  c_{b r} &= \frac{K R_0 (R_0 + 1)}{2}.
+\end{align*}
+Set $L_{\mathrm{real}} := \min\bigl(R/(16 m B),\; c(m, R_0, K)\, p^{\lambda_{R_0, K}}\bigr)$
+and $L := \lfloor L_{\mathrm{real}} \rfloor \in \Z_{\ge 0}$, where
+\begin{equation}\label{eq:lambda-general}
+\begin{aligned}
+  \lambda_{R_0, K}
+  &:= \frac{-c_{1 b r} + (c_{d b} - c_{1 b r} - c_{b r})\beta - c_{d b}\gamma + (c_{1 b r} + c_{b r})\rho}{C_L} \\
+  &= \frac{-R_0(R_0 + 2) - 3 R_0 \beta - R_0(3 K + R_0 - 1)\gamma + R_0(3 K + R_0 + 2)\rho}{3 K (K + R_0 - 1)}.
+\end{aligned}
+\end{equation}
+If $L = 0$ (i.e., $L_{\mathrm{real}} < 1$), then since $R/(16 m B) > 1$ by
+\eqref{eq:nontriv-box} we necessarily have $c(m, R_0, K)\, p^{\lambda_{R_0, K}} < 1$
+and hence $\lambda_{R_0, K} \le O_{m, R_0, K}(1/\log p)$; counting individual
+integers $t = a d$ yields
+$N \ll (B + R) p^{O(1/\log\log p)} \ll R p^{O(1/\log\log p)}$, matching the
+$\lambda = 0$ case of \eqref{eq:bp-comb} and \eqref{eq:RK-sub47} below.
+Whenever $L \ge 1$, we have $L \le L_{\mathrm{real}} \le c(m, R_0, K)\, p^{\lambda_{R_0, K}}$
+and $L \le R/(16 m B)$, so choosing the constant $c(m, R_0, K) > 0$ small enough
+guarantees $\det(M_{\mathrm{orig}}) = 0$ for every $M$-tuple in $I$.
+Cofactor expansion then yields a nonzero $F(w, c) \in \Z[w, c]$ with
+$\deg_c F \le R_0$, $\deg_{\mathrm{tot}} F \le K + 2 R_0 - 1$, and height
+$\|F\|_\infty \le p^{O_{R_0, K}(1)}$ vanishing on all solutions in $I$.
+Factoring $F = \gamma_0 \prod_{\nu=1}^J H_\nu$ into $O_{R_0, K}(1)$ irreducible
+factors in $\Z[w, c]$ (each of height $\le p^{O_{R_0, K}(1)}$ by Gelfond's
+lemma), every factor with $d_c := \deg_c H = 0$ is a nonzero univariate
+polynomial $H(w) \in \Z[w]$ of degree $\le K + 2 R_0 - 1$, leaving
+$O_{R_0, K}(1)$ roots $w$ and hence $p^{O_{R_0, K}(1/\log\log p)}$ solutions
+(since $a d = w + N_b$); every factor with $d_c = 1$ contributes at most
+$p^{O_{R_0, K}(1/\log\log p)}$ solutions by Theorem~\ref{thm:zero-calc}.
+
+For any irreducible factor with $d_c \ge 2$, substituting
+$c = \frac{p b + d}{r_* + m b w}$, clearing $(r_* + m b w)^{d_c}$, and dividing
+by the $\Z[w]$-content $C(w)$ yields a primitive $\Q$-irreducible polynomial
+$\widehat{H}(w, d) \in \Z[w, d]$ with $\deg_d \widehat{H} = d_c \ge 2$,
+total degree $\Delta := \deg_{\mathrm{tot}} \widehat{H} \ge d_c \ge 2$, and
+$\|\widehat{H}\|_\infty \le p^{O_{R_0, K}(1)}$ (any solution on $C(w) = 0$
+fixes $w$ to one of at most $\deg_w C = O_{R_0, K}(1)$ roots, contributing at
+most $p^{O_{R_0, K}(1/\log\log p)}$ solutions via $a d = w + N_b$). If
+$\widehat{H}$ is reducible over $\overline{\Q}$, B\'ezout's theorem leaves at
+most $\Delta^2$ rational points, so we may assume $\widehat{H}$ is
+\emph{absolutely irreducible}.
+
+\subsection{Elementary conic and parabola classification \texorpdfstring{($\Delta = 2$)}{(Delta = 2)}}\label{subsec:conic}
+
+\begin{lemma}[Exhaustive conic and parabola bound for $\Delta = 2$]\label{lem:conic}
+Suppose $\widehat{H}(w, d) = A_2 d^2 + B_2 d w + C_2 w^2 + D_2 d + E_2 w + F_2 = 0$
+is absolutely irreducible over $\Q$ with $A_2 \ne 0$ and
+$\|\widehat{H}\|_\infty \le p^{O_{R_0, K}(1)}$. Then the number of Type~I
+solutions in $I$ lying on $\widehat{H}(w, d) = 0$ is at most
+\begin{equation}\label{eq:conic-bound}
+  \ll_{R_0, K}
+  \left(1 + \sqrt{\frac{L \min(A, D)}{\max(A, D)}} + \frac{L}{\max(A, D)}\right)
+  p^{O_{R_0, K}(1/\log\log p)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $\delta := B_2^2 - 4 A_2 C_2$.
+
+\emph{Case~1: Ellipse or hyperbola ($\delta \ne 0$).}
+By \texttt{conic\_complete\_square}, setting
+$Y := 2\delta w + (2 B_2 D_2 - 4 A_2 E_2)$ and $X := 2(2 A_2 d + B_2 w + D_2)$
+gives $Y^2 - \delta X^2 = \Delta_0 \in \Z \setminus \{0\}$ with
+$|\Delta_0| \le p^{O_{R_0, K}(1)}$. Writing $\delta = f^2 \delta_0$ ($\delta_0$
+squarefree), $X' = f X$, and $g = \gcd(Y, X')$ ($g^2 \mid \Delta_0$) yields
+primitive solutions to $y^2 - \delta_0 x^2 = N_0 = \Delta_0 / g^2$. If
+$\delta_0 = 1$, $(y - x)(y + x) = N_0$ gives $\le 2\tau(|N_0|)$ points.
+Otherwise $t \equiv y x^{-1} \pmod{|N_0|}$ solves $t^2 \equiv \delta_0 \pmod{|N_0|}$
+($\le 4\tau(|N_0|)$ classes), and by \texttt{pell\_same\_residue\_unit\_norm}
+any two solutions in the same class differ by a norm-$1$ unit
+$u + v\sqrt{\delta_0}$ ($u^2 - \delta_0 v^2 = 1$). Since there are at most $4$
+units for $\delta_0 < 0$ and the fundamental unit satisfies
+$\varepsilon_{\delta_0} \ge 1 + \sqrt{2}$ for $\delta_0 > 1$, there are at most
+$O(\tau(|\Delta_0|)^2 \log p) = p^{O_{R_0, K}(1/\log\log p)}$ points.
+
+\emph{Case~2: Parabola ($\delta = 0$).}
+Completing the square writes
+$\lambda (u d + v w)^2 + \alpha_0 d + \beta_0 w + \gamma_0 = 0$ with
+$\lambda u \ne 0$, $\gcd(u, v) = 1$, and
+$\Delta_{\mathrm{par}} := u \beta_0 - v \alpha_0 \ne 0$ (by irreducibility).
+Substituting $w = a d - N_b$ and setting
+$K_{\mathrm{par}} := \lambda v^2 N_b^2 - \beta_0 N_b + \gamma_0$ and
+$z := u + v a$, the exact algebraic identity formalized in
+\texttt{parabola\_master} yields:
+\begin{enumerate}
+  \item $d \mid K_{\mathrm{par}}$ always, killing $K_{\mathrm{par}} \ne 0$ to
+  $\le 4\tau(|K_{\mathrm{par}}|) = p^{O_{R_0, K}(1/\log\log p)}$ points;
+  \item if $K_{\mathrm{par}} = 0$ and $v \ne 0$, then $z \mid \Delta_{\mathrm{par}} \ne 0$,
+  determining $a = (z - u)/v$ and at most $2$ values of $d$ per $a$
+  ($\le 4\tau(|\Delta_{\mathrm{par}}|)$ points);
+  \item if $K_{\mathrm{par}} = 0$ and $v = 0$, then
+  $\lambda u^2 d + \beta_0 a = -\alpha_0$ with $\lambda u^2 \ne 0$ and
+  $\beta_0 \ne 0$ (as $\Delta_{\mathrm{par}} = u \beta_0 \ne 0$). Reducing by
+  $\gcd(\lambda u^2, \beta_0)$ gives $c_1 d + c_2 a = c_3$ ($\gcd(c_1, c_2) = 1$,
+  $c_1 \ne 0$, $c_2 \ge 1$), parametrized by $(a(k), d(k)) = (a_0 - c_1 k,\, d_0 + c_2 k)$
+  with $f(k) := a(k) d(k) \in [N_b, N_b + L]$. Assume without loss of generality
+  $A \ge D$. If $c_1 < 0$, $f(k_2) - f(k_1) \ge (k_2 - k_1) A$ gives
+  $\le 1 + L/A$ points. If $c_1 \ge 1$ and $4 c_1 D \le c_2 A$, then
+  \texttt{linear\_hyperbola\_dichotomy} gives
+  $2(c_2 a(k_1) - c_1 d(k_2)) \ge A$, so
+  $f(k_2) - f(k_1) = (k_2 - k_1)(c_2 a(k_1) - c_1 d(k_2)) \ge (k_2 - k_1) A/2$,
+  giving $\le 1 + 2 L / A$ points. If $c_1 \ge 1$ and $4 c_1 D > c_2 A$, then
+  \texttt{linear\_hyperbola\_dichotomy} gives $c_1 c_2 > A/(4 D)$; completing
+  the square $f(k) = M_{\max} - c_1 c_2(k - k_*)^2 \in [N_b, N_b + L]$
+  restricts $|k - k_*|$ to $[\sqrt{u_0}, \sqrt{u_0 + L/(c_1 c_2)}]$, whose
+  length is $\le \sqrt{L/(c_1 c_2)} < 2\sqrt{L D / A}$ on each branch, giving
+  $\le 2 + 4\sqrt{L D / A}$ points. \qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Proof of \texorpdfstring{Theorem~\ref{thm:pointwise}(ii)}{Theorem 1.1(ii)} (Pure Bombieri--Pila for \texorpdfstring{$\Delta \ge 3$}{Delta >= 3})}\label{subsec:bp-only}
+
+When $L \ge 1$, translating $d' := d - D \in [0, D]$ embeds $[0, L] \times [0, D]$
+inside $[0, \max(L, D)]^2$. By Bombieri--Pila~\cite[Theorem~5]{BombieriPila1989},
+every absolutely irreducible component of degree $\Delta \ge 3$ contains at most
+$\ll_{R_0, K, \varepsilon} \max(L, D)^{1/3 + \varepsilon}$ integer points in $I$.
+Combining this with Lemma~\ref{lem:conic} (and the $L = 0$ bound $E \le \rho + o(1)$),
+summing over $b \in [B, 2B)$ and all $O(1 + R/(m B L))$ subintervals $I$ yields,
+with $\lambda := \max(0, \min(\rho - \beta, \lambda_{R_0, K}))$ and $\beta \le \rho$,
+\begin{equation}\label{eq:bp-comb}
+  E \le (\rho - \lambda)
+        + \max\!\left(
+            0,\;
+            \frac{\lambda + \min(\alpha, \gamma) - \max(\alpha, \gamma)}{2},\;
+            \lambda - \max(\alpha, \gamma),\;
+            \frac{\max(\lambda, \gamma)}{3}
+          \right) + \varepsilon.
+\end{equation}
+For $(R_0, K) = (45, 55)$, \texttt{\small pade\_45\_55\_exact\_coeffs} gives
+$\lambda_{45, 55} = (-47 - 3\beta - 209\gamma + 212\rho)/363$. Combining this
+with \eqref{eq:exp5} and the elementary $(1, 4)$ bound \eqref{eq:bound-14-15},
+\texttt{\small typeI\_sub712\_twenty\_nine\_fiftieths} certifies the global
+threshold $50 E \le 29 + 50\varepsilon$ across all $21$ sub-branches (including
+the $\rho \le \beta$ regime where $E \le \min(\beta, 1 - \beta) \le 1/2$),
+while exact rational vertex enumeration in \texttt{\small dual\_cert\_29\_50.py}
+certifies the sharper global maximum
+$E_{45, 55} = 6760/11657 = 0.57990906\ldots < 29/50$ (whose vertex arithmetic
+is also checked in \texttt{\small typeI\_sub712\_exact\_45\_55\_vertex}).
+
+For the asymptotic bound \eqref{eq:sub712}, choose
+$\gamma_* := (-11 + 5\sqrt{43})/18 = 1.21040\ldots$ and set
+$K := \lfloor \gamma_* R_0 \rfloor$. By \eqref{eq:lambda-general}, uniformly
+for all $(\beta, \gamma, \rho) \in [0, 1]^3$,
+\[
+  \lambda_{R_0, \lfloor \gamma_* R_0 \rfloor}(\beta, \gamma, \rho)
+  = u_* (\rho - \gamma) - v_* + O(1/R_0),
+\]
+where $u_* := \frac{3\gamma_* + 1}{3\gamma_*(\gamma_* + 1)} = 0.5769957\ldots \in (0.5765, 0.5775)$
+and $v_* := \frac{1}{3\gamma_*(\gamma_* + 1)} = 0.1245889\ldots \in (0.1240, 0.1250)$.
+Hence, for all sufficiently large $R_0$, every point with $\rho < \gamma$ has
+$\lambda_{R_0, K} < 0$, while every point with $\rho \ge \gamma$ lies inside
+the outer perturbation bracket
+\[
+  0.5765(\rho - \gamma) - 0.1250
+  \le \lambda_{R_0, K}
+  \le 0.5775(\rho - \gamma) - 0.1240.
+\]
+Under this outer relaxation, the standalone Lean~4 theorem
+\texttt{\footnotesize typeI\_sub712\_limiting\_inactive\_branches} proves that
+all $20$ inactive sub-branches (every case other than
+$\lambda = \lambda_{R_0, K}$ with $\gamma \ge \lambda$ and the $\Delta \ge 3$
+Bombieri--Pila term $\gamma/3$) satisfy $E \le 0.575 + \varepsilon < E_{\mathrm{BP}} + \varepsilon$
+(and exact rational vertex enumeration in \texttt{\small dual\_cert\_29\_50.py}
+gives the sharper maximum $773/1347 < 0.575$).
+On the unique remaining active sub-branch
+$E \le \rho - u_*(\rho - \gamma) + v_* + \gamma/3 + O(1/R_0) + \varepsilon$,
+taking the positive linear combination with weights $(w_1, w_2, w_3, 1)$ applied
+to $E \le 1 - \beta$, $E \le 1 + \beta - \gamma - \rho$,
+$16 E \le 1 + \beta + 4\gamma + 11\rho$, and the active branch, where
+\[
+  w_3 := \frac{2 u_* - 2/3}{7} > 0,
+  \qquad
+  w_2 := 4 w_3 + u_* + \frac{1}{3} > 0,
+  \qquad
+  w_1 := w_2 + w_3 > 0,
+\]
+cancels $(\beta, \gamma, \rho)$ identically and yields
+\[
+  E \le \frac{10 w_3 + 2 u_* + 2/3 + v_*}{25 w_3 + 2 u_* + 5/3}
+        + O(1/R_0) + \varepsilon
+    = \frac{6330 + 70\sqrt{43}}{11723} + O(1/R_0) + \varepsilon
+    = E_{\mathrm{BP}} + O(1/R_0) + \varepsilon
+\]
+(\texttt{\small typeI\_sub712\_asymptotic\_limit\_bounds}). Choosing
+$R_0 = R_0(\varepsilon)$ sufficiently large completes the proof of
+Theorem~\ref{thm:pointwise}(ii). \qed
+
+\section{Breaking the \texorpdfstring{$4/7$}{4/7} Barrier via Weighted-Height Pl\"ucker Saving (Proof of \texorpdfstring{Theorem~\ref{thm:pointwise}(iii)}{Theorem 1.1(iii)})}\label{sec:sub47}
+
+The bottleneck in Section~\ref{subsec:bp-only} is that Bombieri--Pila treats
+curves of degree $\Delta \in \{3, 4, 5\}$ as having arbitrarily small height.
+We now show that every surviving Type~I component of degree $\Delta \ge 3$ is
+forced to carry a massive weighted height of order $p/B \approx p^{0.571}$,
+unlocking the weighted-height determinant saving via multi-prime Shifted-Vertex
+Pl\"ucker duality and breaking cleanly below $4/7$.
+
+\subsection{Mandatory weighted-height lower bound}\label{subsec:weighted-height}
+
+Suppose $\widehat{H}(w, d) \in \Z[w, d]$ is primitive and absolutely
+irreducible with $\deg_d \widehat{H} \ge 2$, $\Delta = \deg_{\mathrm{tot}} \widehat{H} \ge 3$,
+and $\|\widehat{H}\|_\infty \le p^{O_{R_0, K}(1)}$. Because every Type~I
+solution in $I$ satisfies $w + N_b = a d$, reducing $\widehat{H}(w, d) = 0$
+modulo $d$ forces $d \mid \widehat{H}(-N_b, 0)$. If $\widehat{H}(-N_b, 0) \ne 0$,
+then $d$ has at most $2\tau(|\widehat{H}(-N_b, 0)|) = p^{O_{R_0, K}(1/\log\log p)}$
+possibilities, and for each fixed $d$ the polynomial $\widehat{H}(w, d)$ is not
+identically zero (since $\widehat{H}$ is irreducible of $d$-degree $\ge 2$),
+leaving at most $\Delta$ roots $w$ per $d$. We may therefore assume
+$\widehat{H}(-N_b, 0) = 0$.
+
+\begin{lemma}[Mandatory weighted-height lower bound]\label{lem:weighted-height}
+Let $\widehat{H}(w, d) \in \Z[w, d]$ be primitive and absolutely irreducible
+with $\deg_d \widehat{H} \ge 2$, $\Delta = \deg_{\mathrm{tot}} \widehat{H} \ge 3$,
+and $\widehat{H}(-N_b, 0) = 0$. Set $F_*(w, d') := \widehat{H}(w, d' + D) \in \Z[w, d']$
+on $[0, L] \times [0, D]$ ($L, D \ge 1$). Then $F_*$ is primitive and
+absolutely irreducible of total degree $\Delta$, and its weighted norm
+$\|F_*\|_{L, D} := \max_{u, r} |f^*_{u, r}| L^u D^r$ satisfies
+\begin{equation}\label{eq:height-lb}
+  \|F_*\|_{L, D}
+  \ge \frac{1}{\Delta (\Delta + 1) 2^\Delta} N_b
+  \ge \frac{1}{\Delta (\Delta + 1) 2^\Delta} A D
+  \asymp_{m, \Delta} \frac{p}{B}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $P_0(w) := \widehat{H}(w, 0) = \sum_{j=0}^k c_j w^j \in \Z[w]$ with
+$c_k \ne 0$. Because $\widehat{H}$ is irreducible with $\deg_d \widehat{H} \ge 2$,
+we have $d \nmid \widehat{H}$ and hence $P_0 \not\equiv 0$. Since
+$P_0(-N_b) = 0$, we must have $k \ge 1$ and $|c_k| \ge 1$. Since $L \ge 1$ and
+$N_b \ge 1$, the triangle inequality yields
+(checked for arbitrary $k \ge 1$ in \texttt{poly\_root\_weighted\_height\_lower\_bound}):
+\[
+  N_b^k
+  \le |c_k| N_b^k
+  = \left|-\sum_{j=0}^{k-1} c_j (-N_b)^j\right|
+  \le \sum_{j=0}^{k-1} |c_j| L^j \cdot N_b^{k-1}
+  \le k \left(\max_{0 \le j < k} |c_j| L^j\right) N_b^{k-1},
+\]
+so $\|\widehat{H}\|_{L, D} \ge \max_{0 \le j < k} |c_j| L^j \ge \frac{N_b}{k} \ge \frac{N_b}{\Delta}$.
+Finally, $d \mapsto d' + D$ is a $\Z$-automorphism preserving primitivity,
+absolute irreducibility, and total degree $\Delta$; expanding
+$\widehat{H}(w, d) = F_*(w, d - D)$ via the binomial theorem gives
+$|h_{u, j}| L^u D^j \le \sum_{r = j}^\Delta \binom{r}{j} |f^*_{u, r}| L^u D^r \le (\Delta + 1) 2^\Delta \|F_*\|_{L, D}$,
+proving \eqref{eq:height-lb}.
+\end{proof}
+
+\subsection{Weighted-height determinant bound via multi-prime Shifted-Vertex Pl\"ucker duality}\label{subsec:plucker}
+
+\begin{lemma}[Weighted-height curve bound]\label{lem:bhb}
+Fix a constant $C_0 > 0$. Let $F_*(x, y) \in \Z[x, y]$ be primitive and
+absolutely irreducible of total degree $\Delta \ge 1$, with
+$1 \le B_1, B_2 \le p^{C_0}$ and $\|F_*\|_\infty \le p^{C_0}$. Then for every
+$\varepsilon > 0$,
+\begin{equation}\label{eq:bhb}
+  \#\bigl\{(x, y) \in \Z^2 \cap [0, B_1] \times [0, B_2] : F_*(x, y) = 0\bigr\}
+  \ll_{\Delta, C_0, \varepsilon}
+  \left(\frac{(B_1 B_2)^{1/\Delta}}{\|F_*\|_{B_1, B_2}^{1/\Delta^2}} + 1\right) p^\varepsilon.
+\end{equation}
+\end{lemma}
+
+Unequal-box determinant estimates go back to Heath-Brown (cited
+in~\cite{BrowningHeathBrown2005}) and Browning and
+Heath-Brown~\cite[Theorem~1]{BrowningHeathBrown2005};
+Browning~\cite[Theorem~4.2]{Browning2009} gives the uniform projective estimate
+$O_{d, n, \varepsilon}(B^{2/d + \varepsilon})$, while a coordinate change
+placing a large coefficient on a pure-power vertex together with inverse
+coefficient-height dependence already appears in
+Walsh~\cite[Theorem~1.3 and \S 3]{Walsh2015} and explicitly in Castryck,
+Cluckers, Dittmann, and Nguyen~\cite[Corollary~3.1.2]{CCDN2020}. We give a
+completely elementary, self-contained proof of \eqref{eq:bhb} via
+\emph{multi-prime Shifted-Vertex Pl\"ucker duality} that avoids normalization
+maps and bad-reduction estimates entirely.
+
+\begin{proof}
+Write $T := \|F_*\|_{B_1, B_2}$ and let $C \subset \mathbb{A}^2$ be the affine
+curve $F_* = 0$.
+
+\emph{Step~1 (Non-degenerate grid shift to the vertex $z^\Delta$).}
+Set step sizes $s_1 := \max(1, \lfloor B_1 / \Delta \rfloor)$ and
+$s_2 := \max(1, \lfloor B_2 / \Delta \rfloor)$, so the $(\Delta + 1) \times (\Delta + 1)$
+integer grid $(\lambda_1, \lambda_2) = (r s_1, s s_2)$ ($0 \le r, s \le \Delta$)
+consists of pairwise distinct nodes with $0 \le \lambda_1 \le \Delta B_1$ and
+$0 \le \lambda_2 \le \Delta B_2$. By two-dimensional Lagrange interpolation on
+this grid, there exists a grid node $(\lambda_1, \lambda_2)$ such that
+$c_* := |F_*(\lambda_1, \lambda_2)| \ge c(\Delta) T$ for an explicit constant
+$c(\Delta) > 0$. Setting
+$F_{\mathrm{sh}}(u, v) := F_*(u + \lambda_1, v + \lambda_2) \in \Z[u, v]$
+maps $[0, B_1] \times [0, B_2]$ into
+$\mathcal{B} := [-\Delta B_1, \Delta B_1] \times [-\Delta B_2, \Delta B_2]$,
+preserves primitivity and absolute irreducibility, satisfies
+$\|F_{\mathrm{sh}}\|_\infty \le p^{O_{\Delta, C_0}(1)}$, and places $\pm c_*$ on the
+pure Newton-triangle vertex $z^\Delta$ of the homogenization
+$G(u, v, z) := z^\Delta F_{\mathrm{sh}}(u/z, v/z) \in \Z[u, v, z]$.
+
+\emph{Step~2 (Monomial basis and Archimedean bound).}
+Let $M \ge \Delta$ be a large degree parameter depending only on $\Delta$,
+$C_0$, and $\varepsilon$ (to be fixed before taking $p$ large). Among the
+$\binom{M + 2}{2}$ homogeneous degree-$M$ monomials in $(u, v, z)$, exclude the
+$R := \binom{M - \Delta + 2}{2}$ multiples
+$\mathcal{E}_M := \{z^\Delta m' : \deg m' = M - \Delta\}$, leaving
+\[
+  S := \binom{M + 2}{2} - \binom{M - \Delta + 2}{2}
+     = \Delta M + 1 - \binom{\Delta - 1}{2}
+\]
+monomials $\mathcal{B}_M$. For any $S$ integer points $P_1, \dots, P_S \in \mathcal{B} \cap \Z^2$
+on $F_{\mathrm{sh}} = 0$, form the $S \times S$ evaluation matrix
+$V_{\mathcal{B}_M} := (m(P_i))_{1 \le i \le S,\, m \in \mathcal{B}_M}$ (at $z = 1$).
+Since $|u(P_i)| \le \Delta B_1$, $|v(P_i)| \le \Delta B_2$, and
+$\sum_{(i, j, k) \in \mathcal{B}_M} i = \sum_{(i, j, k) \in \mathcal{B}_M} j
+= \sum_{k=0}^{\Delta - 1}\frac{(M - k)(M - k + 1)}{2} = \frac{\Delta M^2}{2} + O_\Delta(M)$,
+the enlarged box factors $\Delta^i \Delta^j$ contribute
+$(\Delta M^2 + O_\Delta(M))\log\Delta = O_\Delta(M^2)$, and Hadamard's
+inequality gives
+\begin{equation}\label{eq:plucker-arch}
+  \log|\det(V_{\mathcal{B}_M})|
+  \le \frac{\Delta M^2}{2}\log(B_1 B_2)
+      + O_\Delta\bigl(M^2 + M\log(B_1 B_2) + M\log M\bigr).
+\end{equation}
+
+\emph{Step~3 (Grassmann--Pl\"ucker divisibility $c_*^R \mid \det(V_{\mathcal{B}_M})$).}
+Let $A$ be the $R \times (R + S)$ integer matrix whose rows record the
+coefficients of the $R$ degree-$M$ polynomials $\{m' \cdot G : \deg m' = M - \Delta\}$
+annihilating $G = 0$. Ordering the rows $m' \cdot G$ and the excluded columns
+$\mathcal{E}_M = \{z^\Delta m'\}$ by decreasing $z$-degree makes the $R \times R$
+submatrix $A_{\mathcal{E}_M}$ upper-triangular with every diagonal entry equal to
+the $z^\Delta$-coefficient $\pm c_*$ of $G$, so
+$\det(A_{\mathcal{E}_M}) = \pm c_*^R \ne 0$. Because $G$ is primitive in
+$\Z[u, v, z]$, its reduction $\overline{G} \in \mathbb{F}_q[u, v, z]$ is nonzero
+for every prime $q$, so multiplication by $\overline{G}$ is injective on degree-$(M - \Delta)$
+forms over $\mathbb{F}_q$; thus $\operatorname{rank}_{\mathbb{F}_q}(A) = R$ for
+every prime $q$, whence by Smith normal form the rows of $A$ generate a
+saturated rank-$R$ sublattice of $\Z^{R + S}$. Since the full degree-$M$
+evaluation matrix $V_{\mathrm{full}}$ satisfies $V_{\mathrm{full}} A^{\mathsf{T}} = 0$,
+Grassmann--Pl\"ucker duality between the complementary $R \times R$ minors of
+$A$ and $S \times S$ minors of $V_{\mathrm{full}}$ yields an integer $D_0 \in \Z$
+such that $\det(V_{\mathcal{B}_M}) = \pm \det(A_{\mathcal{E}_M}) D_0 = \pm c_*^R D_0$.
+Thus $c_*^R \mid \det(V_{\mathcal{B}_M})$ identically in $\Z$ (unlike an
+unshifted interior maximizing monomial, where $A_{\mathcal{E}_M}$ is not
+triangular; see Section~\ref{subsec:py-verifiers}).
+
+\emph{Step~4 (Multi-prime smooth reduction and residue-disk vanishing).}
+Since $F_{\mathrm{sh}}$ is irreducible of degree $\Delta$, B\'ezout's theorem
+implies that the singular locus
+$F_{\mathrm{sh}} = \partial_u F_{\mathrm{sh}} = \partial_v F_{\mathrm{sh}} = 0$
+contains at most $\Delta(\Delta - 1)$ points over $\Q$. At every non-singular
+integer point $P = (u, v) \in \mathcal{B} \cap \Z^2$ on $F_{\mathrm{sh}} = 0$,
+at least one partial derivative is a nonzero integer bounded by
+\[
+  0 < \max\bigl(|\partial_u F_{\mathrm{sh}}(P)|,\; |\partial_v F_{\mathrm{sh}}(P)|\bigr)
+    \le (\Delta + 1)^2 \Delta \|F_{\mathrm{sh}}\|_\infty \bigl(\Delta\max(B_1, B_2)\bigr)^{\Delta - 1}
+    \le p^{C_2}
+\]
+for a constant $C_2 = O_{\Delta, C_0}(1)$ depending only on $\Delta$ and $C_0$.
+Set
+\[
+  Q' := \left(\frac{(B_1 B_2)^{1/\Delta}}{T^{1/\Delta^2}} + 1\right) p^{\varepsilon/2},
+  \qquad
+  J := \left\lceil \frac{2 C_2}{\varepsilon} \right\rceil + 1 = O_{\Delta, C_0, \varepsilon}(1).
+\]
+Because $c_* \le p^{O_{\Delta, C_0}(1)}$ has at most $O_{\Delta, C_0}(\log p)$
+distinct prime factors while $[Q', 2 Q']$ contains
+$\gg Q'/\log Q' \gg_{\Delta, C_0, \varepsilon} p^{\varepsilon/2}/\log p$ primes
+by the prime number theorem, for all sufficiently large $p$ we may pick $J$
+distinct primes $q_1, \dots, q_J \in [Q', 2 Q']$ with $\gcd(q_j, c_*) = 1$ for
+each $1 \le j \le J$. Since
+\[
+  \prod_{j=1}^J q_j \ge (Q')^J \ge p^{J \varepsilon / 2} > p^{C_2}
+  \ge \max\bigl(|\partial_u F_{\mathrm{sh}}(P)|,\; |\partial_v F_{\mathrm{sh}}(P)|\bigr),
+\]
+every non-singular integer point $P \in \mathcal{B} \cap \Z^2$ on
+$F_{\mathrm{sh}} = 0$ satisfies $q_j \nmid \partial_u F_{\mathrm{sh}}(P)$ or
+$q_j \nmid \partial_v F_{\mathrm{sh}}(P)$ for at least one prime
+$q \in \{q_1, \dots, q_J\}$, i.e., $P$ reduces modulo $q$ to a smooth affine
+point $P_0 = (u_0, v_0) \in \mathbb{F}_q^2$ of $F_{\mathrm{sh}} \equiv 0 \pmod q$.
+
+Fix $q \in \{q_1, \dots, q_J\}$ and a smooth affine residue class
+$P_0 = (u_0, v_0) \in \mathbb{F}_q^2$, say with
+$\partial_v F_{\mathrm{sh}}(u_0, v_0) \not\equiv 0 \pmod q$ (the case
+$\partial_u F_{\mathrm{sh}}(u_0, v_0) \not\equiv 0$ is identical). By Hensel's
+lemma, there is a unique $\tilde{v}_0 \in \Z_q$ with $\tilde{v}_0 \equiv v_0 \pmod q$
+and $F_{\mathrm{sh}}(u_0, \tilde{v}_0) = 0$, and every integer point
+$P = (u, v)$ on $F_{\mathrm{sh}} = 0$ with $P \equiv P_0 \pmod q$ satisfies
+$u = u_0 + s$ ($s \in q\Z_q$) and $v = \tilde{v}_0 + \sum_{n=1}^\infty \alpha_n s^n$
+with $\alpha_n \in \Z_q$ (each coefficient divides only by
+$\partial_v F_{\mathrm{sh}}(u_0, \tilde{v}_0) \in \Z_q^\times$). Consequently,
+on any $S$ integer points $P_1, \dots, P_S$ in the smooth residue disk
+$\mathcal{D}_{q, P_0}$, every monomial $m(P_i)$ ($m \in \mathcal{B}_M$) expands
+as a $\Z_q$-power series in $s_i \in q\Z_q$. Expanding $\det(V_{\mathcal{B}_M})$
+and factoring the $q$-adic Vandermonde determinant
+$\prod_{1 \le i < j \le S}(s_j - s_i) \in q^{\binom{S}{2}}\Z_q$ from every
+minor yields $q^{\binom{S}{2}} \mid \det(V_{\mathcal{B}_M})$. Since
+$\gcd(q, c_*) = 1$, Step~3 implies $c_*^R q^{\binom{S}{2}} \mid \det(V_{\mathcal{B}_M})$.
+Now
+\[
+  \log\!\left(c_*^R q^{\binom{S}{2}}\right)
+  = \frac{M^2}{2}\log T + \frac{\Delta^2 M^2}{2}\log q
+    + O_\Delta\bigl(M^2 + M\log(p q)\bigr).
+\]
+Comparing this with \eqref{eq:plucker-arch}, we have
+$B_1, B_2, T, q \le p^{O_{\Delta, C_0}(1)}$ and
+$\log q \ge \frac{1}{\Delta}\log(B_1 B_2) - \frac{1}{\Delta^2}\log T + \frac{\varepsilon}{2}\log p$,
+so the leading term $\frac{\Delta^2 M^2}{2}\log q + \frac{M^2}{2}\log T$
+exceeds $\frac{\Delta M^2}{2}\log(B_1 B_2)$ by at least
+$\frac{\varepsilon}{4}\Delta^2 M^2\log p$. We first fix
+$M = M(\Delta, C_0, \varepsilon)$ large enough that the
+$O_{\Delta, C_0}(M\log p)$ error terms are strictly smaller than
+$\frac{\varepsilon}{16}\Delta^2 M^2\log p$; we then take
+$p \ge p_0(\Delta, C_0, \varepsilon, M)$ sufficiently large so that all
+$O_\Delta(M^2 + M\log M)$ terms (from Step~2's box enlargement $\Delta B_i$
+and Step~1's constant $c(\Delta)$) are strictly smaller than
+$\frac{\varepsilon}{16}\Delta^2 M^2\log p$ (bounded $p < p_0$ are absorbed into
+the implied constant $\ll_{\Delta, C_0, \varepsilon}$). Together these two
+error budgets sum to less than $\frac{\varepsilon}{8}\Delta^2 M^2\log p < \frac{\varepsilon}{4}\Delta^2 M^2\log p$,
+forcing $|\det(V_{\mathcal{B}_M})| < c_*^R q^{\binom{S}{2}}$ and hence
+$\det(V_{\mathcal{B}_M}) = 0$ on every $S$-tuple in $\mathcal{D}_{q, P_0}$.
+
+\emph{Step~5 (Auxiliary curve, automatic $G \nmid H_{P_0}$, and elementary point count).}
+Hence, for each prime $q \in \{q_1, \dots, q_J\}$ and each smooth residue class
+$P_0 \in \mathbb{F}_q^2$, there exists a nonzero homogeneous polynomial
+$H_{q, P_0}(u, v, z) \in \Z[u, v, z]$ of degree $M$ supported solely on
+$\mathcal{B}_M$ that vanishes on every integer point of $F_{\mathrm{sh}} = 0$
+in $\mathcal{D}_{q, P_0}$. Because every monomial in $\mathcal{B}_M$ has
+$z$-degree strictly less than $\Delta$, whereas $[z^\Delta] G = \pm c_* \ne 0$,
+no nonzero multiple of $G$ can be supported in $\mathcal{B}_M$; hence
+$G \nmid H_{q, P_0}$ automatically. By B\'ezout's theorem, each disk
+$\mathcal{D}_{q, P_0}$ contains at most $\Delta M$ integer points on
+$F_{\mathrm{sh}} = 0$. Moreover, since $F_{\mathrm{sh}}(0, 0) = \pm c_* \not\equiv 0 \pmod q$,
+the reduction $\overline{F}_{\mathrm{sh}} \in \mathbb{F}_q[u, v]$ is nonzero of
+total degree at most $\Delta$, so by the elementary bivariate degree bound
+(Schwartz--Zippel) it has at most $\Delta q \le 2\Delta Q'$ affine zeros in
+$\mathbb{F}_q^2$. Summing over all $J = O_{\Delta, \varepsilon}(1)$ primes
+$q_1, \dots, q_J$ and adding the at most $\Delta(\Delta - 1)$ singular points
+over $\Q$ gives at most
+\[
+  \Delta(\Delta - 1) + J \cdot (2\Delta Q') \cdot (\Delta M)
+  \ll_{\Delta, \varepsilon} Q'
+  \le \left(\frac{(B_1 B_2)^{1/\Delta}}{T^{1/\Delta^2}} + 1\right) p^\varepsilon
+\]
+integer points, proving \eqref{eq:bhb}.
+\end{proof}
+
+\subsection{Global polytope optimization and proof of \texorpdfstring{Theorem~\ref{thm:pointwise}(iii)}{Theorem 1.1(iii)}}\label{subsec:sub47-proof}
+
+Combining Lemma~\ref{lem:weighted-height} ($\log_p \|F_*\|_{L, D} \ge 1 - \beta - O_{m, \Delta}(1/\log p)$)
+and Lemma~\ref{lem:bhb} for $\Delta \in \{3, 4, 5\}$ with Bombieri--Pila's
+bound $\max(L, D)^{1/6 + \varepsilon}$ for all $\Delta \ge 6$ (and the $L = 0$
+bound $E \le \rho + o(1)$) yields, for every $(R_0, K)$ with
+$\lambda := \max(0, \min(\rho - \beta, \lambda_{R_0, K}))$ and $\beta \le \rho$,
+\begin{equation}\label{eq:RK-sub47}
+\begin{aligned}
+  E \le (\rho - \lambda)
+        + \max\Biggl(&0,\;
+          \frac{\lambda + \min(\alpha, \gamma) - \max(\alpha, \gamma)}{2},\;
+          \lambda - \max(\alpha, \gamma), \\
+          &\max_{\Delta \in \{3, 4, 5\}} \left(\frac{\lambda + \gamma}{\Delta} - \frac{1 - \beta}{\Delta^2}\right),\;
+          \frac{\max(\lambda, \gamma)}{6}\Biggr) + \varepsilon.
+\end{aligned}
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pointwise}(iii)]
+\emph{Part 1: Concrete finite bound \eqref{eq:47-finite} ($< 4/7$).}
+Choose $(R_0, K) = (72, 105)$. By \texttt{pade\_72\_105\_exact\_coeffs},
+dividing out the common factor $876$ in \eqref{eq:lambda-general} gives
+\[
+  \lambda_{72, 105} = \frac{-74 - 3\beta - 386\gamma + 389\rho}{770}.
+\]
+Combining the five classical bounds \eqref{eq:exp5}, the two elementary bounds
+$(1, 4)$ and $(1, 5)$ from \eqref{eq:bound-14-15}, and the $(72, 105)$ bound
+\eqref{eq:RK-sub47} splits the Type~I polytope into $3$ regimes for $\lambda$
+and $10$ linear sub-branches for the maximum in \eqref{eq:RK-sub47}.
+Our standalone Lean~4 theorem \texttt{typeI\_sub47\_four\_sevenths} proves the
+global threshold $7 E \le 4 + 7\varepsilon$ exhaustively across all $30$
+sub-branches (including $\rho \le \beta$), while exact rational vertex
+enumeration in \texttt{dual\_cert\_4\_7.py} certifies the sharper global
+rational maximum
+\[
+  E_{72, 105} = \frac{34089}{59665} = 0.5713399816\ldots < \frac{4}{7} = 0.57142857\ldots
+\]
+attained at the tight vertex
+$(\alpha, \beta, \gamma, \rho) = \frac{1}{59665}(19453, 25576, 14636, 36516)$
+where $E = 1 - \beta = 1 + \beta - \gamma - \rho = \frac{1 + \beta + 5\gamma + 19\rho}{25} = \rho - \lambda_{72, 105} + \frac{\lambda_{72, 105} + \gamma}{3} - \frac{1 - \beta}{9}$
+(whose vertex arithmetic is checked in \texttt{typeI\_sub47\_exact\_72\_105\_vertex}).
+This proves \eqref{eq:47-finite}.
+
+\emph{Part 2: Exact global asymptotic limit \eqref{eq:sub47}.}
+Consider the unique positive root $\gamma_{\mathrm{opt}}$ of the quadratic
+$3\gamma_*^2 - 3\gamma_* - 2 = 0$, namely
+\[
+  \gamma_{\mathrm{opt}} := \frac{3 + \sqrt{33}}{6} = 1.457427107756\ldots,
+\]
+for which $3\gamma_{\mathrm{opt}}(\gamma_{\mathrm{opt}} + 1) = 2(3\gamma_{\mathrm{opt}} + 1)$.
+Setting $K := \lfloor \gamma_{\mathrm{opt}} R_0 \rfloor$, equation
+\eqref{eq:lambda-general} gives, uniformly for all
+$(\beta, \gamma, \rho) \in [0, 1]^3$,
+\begin{align*}
+  \lambda_{R_0, \lfloor \gamma_{\mathrm{opt}} R_0 \rfloor}(\beta, \gamma, \rho)
+  &= \frac{\rho - \gamma}{2} - \alpha_{\mathrm{opt}} + O(1/R_0), \\
+  \alpha_{\mathrm{opt}}
+  &:= \frac{1}{2(3\gamma_{\mathrm{opt}} + 1)}
+  = \frac{\sqrt{33} - 5}{8} = 0.09307033\ldots.
+\end{align*}
+By \texttt{\footnotesize typeI\_sub47\_asymptotic\_sqrt33\_bounds}, the
+constant $\alpha_{\mathrm{opt}}$ lies strictly inside the rational interval
+$(0.09305, 0.09310)$. Hence, for all sufficiently large $R_0$, every point
+$(\beta, \gamma, \rho) \in [0, 1]^3$ satisfies the outer perturbation bracket
+\[
+  \frac{\rho - \gamma}{2} - 0.09310
+  \le \lambda_{R_0, K}(\beta, \gamma, \rho)
+  \le \frac{\rho - \gamma}{2} - 0.09305.
+\]
+Under this outer relaxation, the standalone Lean~4 theorem
+\texttt{\footnotesize typeI\_sub47\_limiting\_inactive\_branches} proves across
+all $29$ inactive sub-branches (every sub-branch other than
+$\lambda = \lambda_{R_0, K}$ with the $\Delta = 3$ height-saving term) that
+$E \le 0.5708 + \varepsilon < E_\infty + \varepsilon$, while exact rational
+vertex enumeration in \texttt{\small dual\_cert\_4\_7.py} certifies the sharper
+inactive-branch maximum
+\[
+  E \le \frac{52793}{92500} + \varepsilon
+    < 0.5708 + \varepsilon
+    < E_\infty + \varepsilon.
+\]
+On the unique remaining active sub-branch
+$E \le \rho - \frac{2}{3}\lambda_{R_0, K} + \frac{\gamma}{3} - \frac{1 - \beta}{9} + \varepsilon$,
+substituting $\lambda_{R_0, K} = \frac{\rho - \gamma}{2} - \alpha_{\mathrm{opt}} + O(1/R_0)$ yields
+\[
+  E \le \frac{2}{3}\rho + \frac{2}{3}\gamma - \frac{1 - \beta}{9}
+        + \frac{2}{3}\alpha_{\mathrm{opt}} + O(1/R_0) + \varepsilon.
+\]
+Taking the exact non-negative linear combination of this inequality (weight~$9$),
+$E \le 1 + \beta - \gamma - \rho$ (weight~$6$), and $E \le 1 - \beta$
+(weight~$7$) cancels all three variables $(\beta, \gamma, \rho)$ identically:
+\begin{align*}
+  22 E
+  &\le -1 + 6\alpha_{\mathrm{opt}} + 6 + 7 + O(1/R_0) + 9\varepsilon \\
+  &= 12 + \frac{3(\sqrt{33} - 5)}{4} + O(1/R_0) + 9\varepsilon
+   = \frac{33 + 3\sqrt{33}}{4} + O(1/R_0) + 9\varepsilon,
+\end{align*}
+whence $E \le E_\infty + O(1/R_0) + \varepsilon$, where
+$E_\infty = (33 + 3\sqrt{33})/88 = 0.570837362950\ldots$ is the larger root of
+$88 E^2 - 66 E + 9 = 0$ (checked with the full strict ordering chain
+$0.570837 < E_\infty < 0.570838 < 34089/59665 < 4/7 < 29/50 < 7/12 < 3/5$ in
+\texttt{\footnotesize typeI\_sub47\_asymptotic\_sqrt33\_bounds}). Choosing
+$R_0 = R_0(\varepsilon)$ sufficiently large with
+$K = \lfloor \gamma_{\mathrm{opt}} R_0 \rfloor$ completes the proof of
+\eqref{eq:sub47}.
+\end{proof}
+
+\section{Secondary Methodological Application: Full-\texorpdfstring{$\lcm$}{lcm} \texorpdfstring{$M$}{M}-Splitting in the Large Sieve (Proof of \texorpdfstring{Theorem~\ref{thm:vaughan}}{Theorem 1.2})}\label{sec:vaughan}
+
+As noted in Section~\ref{sec:intro}, earlier $2026$ preprints already claim
+stronger exceptional-set exponents $5/7$ and $3/4$
+(\cite{KandukooriRameshKumar2026,Dahan2026,Trybushnyi2026}), with
+Trybushnyi~\cite[\S\S 1.2 and 5]{Trybushnyi2026} also employing unit-class
+splitting modulo a product of small primes, divisor closure, and
+reciprocal-density cancellation (and Dahan~\cite{Dahan2026} conditioning on a
+small modulus). We include this section as a self-contained methodological
+improvement over Vaughan's $1970$ single-multiplier baseline~\cite{Vaughan1970},
+isolating the full-$\lcm$ prime-power multiplier calculation ($M = \lcm(1, \dots, Z)$)
+up to the injectivity cutoff $k \le K_{\max} < m b d$ with explicit
+Dedekind-$\psi$ constants.
+
+Throughout this section, fix $m \ge 4$ and $\delta > 0$, choose sufficiently
+small $\eta, \varepsilon, \varepsilon_0 \in (0, 1/100)$, and take a large
+constant $C = C(m, \delta) \ge 1$. All implied constants may depend on
+$m, \delta, \eta, \varepsilon, \varepsilon_0, C$.
+
+\subsection{Full-\texorpdfstring{$\lcm$}{lcm} modulus, smooth factorization, and prime coprimality}\label{subsec:msplit-setup}
+
+Set
+\begin{equation}\label{eq:Z-M}
+  Z := \lfloor \eta \log N \rfloor,
+  \qquad
+  M := \lcm(1, 2, \dots, Z) = \prod_{p \le Z} p^{\lfloor \log Z / \log p \rfloor}.
+\end{equation}
+By the prime number theorem, $\log M = \psi(Z) = (1 + o(1)) Z \le 1.02\eta \log N$
+for all sufficiently large $N$, so $M \le N^{1.02\eta}$, while \emph{every}
+integer $k \in [1, Z]$ (including prime powers) divides $M$, and the radical of
+$M$ is $\prod_{p \le Z} p$, so
+\begin{equation}\label{eq:phi-lcm}
+  \frac{\varphi(M)}{M} = \prod_{p \le Z} \left(1 - \frac{1}{p}\right)
+  = \left(\sum_{P^+(u) \le Z} \frac{1}{u}\right)^{-1}.
+\end{equation}
+
+Every integer $n \in [2, N]$ factors uniquely as $n = u v$ with $P^+(u) \le Z$
+and $P^-(v) > Z$ (equivalently, $\gcd(v, M) = 1$). Let $\mathcal{E}_m \subset \N$
+be the set of integers $n \ge 2$ admitting no solution to \eqref{eq:ess} in
+distinct positive integers $x, y, z$.
+
+\begin{lemma}[Divisor closure and direct prime coprimality]\label{lem:div-closure}
+\begin{enumerate}
+  \item[(a)] If $n = u v$ with $u, v \ge 1$ and $n \in \mathcal{E}_m$, then
+  either $v = 1$ or $v \in \mathcal{E}_m$.
+  \item[(b)] Every prime $p \in (Z, N]$ satisfies $\gcd(p, M) = 1$
+  automatically.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), if $m/v = 1/x + 1/y + 1/z$ with pairwise distinct positive integers
+$x, y, z$, then $m/n = 1/(u x) + 1/(u y) + 1/(u z)$ has pairwise distinct
+positive denominators (\texttt{divisor\_closure\_distinct}).
+For (b), every divisor $g > 1$ of $M$ has a prime divisor $d \le Z$, whereas
+every divisor $g > 1$ of $p$ satisfies $g = p > Z$ (\texttt{msplit\_prime\_coprime\_M}).
+\end{proof}
+
+Splitting $E_m(N)$ at $u > N^\eta$ vs.\ $u \le N^\eta$, Rankin's trick with
+$\sigma := 1 - (\log Z)^{-1}$ bounds the large-smooth-part tail by
+\[
+  \#\{n = u v \le N : P^+(u) \le Z,\; u > N^\eta\}
+  \le N \cdot N^{-\eta(1-\sigma)} \prod_{p \le Z} \left(1 - p^{-\sigma}\right)^{-1}.
+\]
+Since $p^{-\sigma} - p^{-1} \le \frac{e\log p}{p\log Z}$ for $p \le Z$,
+Mertens's estimates give $\prod_{p \le Z}(1 - p^{-\sigma})^{-1} \ll \log Z \asymp \log\log N$,
+so the entire tail $u > N^\eta$ (together with $n \le N^\eta$) has size at most
+\begin{equation}\label{eq:rankin-tail}
+  \ll N (\log\log N) \exp\!\left(-\frac{\eta \log N}{\log\log N}\right).
+\end{equation}
+For the main range $u \le N^\eta$, Lemma~\ref{lem:div-closure}(a) separates the
+at most $N^\eta$ integers with $v = 1$ (where $n = u \le N^\eta$) from those
+with $v \in \mathcal{E}_m$, yielding
+\begin{equation}\label{eq:msplit-sum}
+  \#\{n = u v \in \mathcal{E}_m \cap [2, N] : u \le N^\eta\}
+  \le N^\eta
+      + \sum_{\substack{P^+(u) \le Z \\ u \le N^\eta}}
+        \sum_{r_0 \in (\Z/M\Z)^\times} |T_{u, r_0}|,
+\end{equation}
+where for $X_{\mathrm{sub}} := N/u \ge N^{1-\eta}$ and
+$H := \lfloor X_{\mathrm{sub}}/M \rfloor \ge N^{1 - 2.02\eta} - 1$,
+\[
+  T_{u, r_0} := \bigl\{h \in [0, H] \cap \Z : v = M h + r_0 \in \mathcal{E}_m\bigr\}.
+\]
+Likewise, by Lemma~\ref{lem:div-closure}(b), every exceptional prime $p \in (Z, N]$
+satisfies $p \in \bigcup_{r_0 \in (\Z/M\Z)^\times} (M T_{1, r_0} + r_0)$
+(with $p \le Z$ contributing at most $Z = O(\log N)$).
+
+\subsection{Multi-\texorpdfstring{$k$}{k} Type~II witnesses and zero-collision injectivity}\label{subsec:witnesses}
+
+Fix $r_0 \in (\Z/M\Z)^\times$. Neither the distinct-denominator witness
+construction nor the zero-collision injectivity lemma requires $k$ to be
+squarefree: both hold verbatim for all divisors $k \mid M$ with $\gcd(k, m) = 1$.
+
+\begin{lemma}[Automatic coprimality and distinct Type~II witness]\label{lem:msplit-witness}
+Let $q > \max(m, Z)$ be prime, let $k \mid M$ be any positive integer with
+$\gcd(k, m) = 1$, and let $b, d \in \N$ satisfy $d \ge 3$, $\gcd(b, d) = 1$,
+and $k \mid (r_0 d + b)$. Then:
+\begin{enumerate}
+  \item[(a)] $\gcd(k, m b d) = 1$. Hence $k q \equiv -1 \pmod{m b d}$ defines
+  a unique reduced residue class $q \equiv a_{k, b, d} \pmod{m b d}$ with
+  $\gcd(a_{k, b, d}, m b d) = 1$.
+  \item[(b)] If $m a b d = k q + 1$ ($a \ge 1$) and $v = M h + r_0 \ge 1$
+  satisfies $q \mid (v d + b)$, then $k q \mid (v d + b)$,
+  $c := (v d + b)/(k q) \ge 1$, and
+  \[
+    \frac{m}{v} = \frac{1}{a b c} + \frac{1}{v a c d} + \frac{1}{v a b d}
+  \]
+  is a solution to \eqref{eq:ess} in strictly pairwise distinct positive
+  denominators, so $h \notin T_{u, r_0}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), any prime $p \mid \gcd(k, d)$ divides $r_0 d + b$ and hence $b$,
+contradicting $\gcd(b, d) = 1$; any prime $p \mid \gcd(k, b)$ divides $r_0 d$
+with $\gcd(p, r_0) = 1$ (since $p \mid k \mid M$ and $\gcd(r_0, M) = 1$), so
+$p \mid d$, again contradicting $\gcd(b, d) = 1$. Thus $\gcd(k, m b d) = 1$
+(\texttt{msplit\_coprime\_k\_mbd}).
+
+For (b), $k \mid M$ and $v \equiv r_0 \pmod M$ give $k \mid (v d + b)$. Since
+$P^+(k) \le Z < q$, we have $\gcd(k, q) = 1$, so $k q \mid (v d + b)$ and
+$c = (v d + b)/(k q) \ge 1$, whence $m a b c d = (k q + 1)c = v d + b + c$.
+Pairwise distinctness of $(x, y, z) = (a b c, v a c d, v a b d)$ follows from
+$d \ge 3$ and $\gcd(b, d) = 1$: $x = y \implies d \mid b$;
+$x = z \implies c = v d \implies d \mid k q c = v d + b \implies d \mid b$;
+$y = z \implies c = b \implies (k q - 1)b = v d \implies d \mid (k q - 1)$
+together with $d \mid (k q + 1) = m a b d \implies d \mid 2$, contradicting
+$d \ge 3$ (\texttt{msplit\_typeII\_distinct\_sol}).
+\end{proof}
+
+Each witness triple $(k, b, d)$ forbids the unique class
+$h \equiv -M^{-1}(r_0 + b d^{-1}) \pmod q$ from $T_{u, r_0}$, and distinct
+triples never collide:
+
+\begin{lemma}[Zero-collision injectivity]\label{lem:msplit-inj}
+Let $q > \max(m, Z)$ be prime and $K_{\max} \ge 1$. Let $(k_1, b_1, d_1)$ and
+$(k_2, b_2, d_2)$ be positive integer triples satisfying:
+\begin{enumerate}
+  \item $\gcd(b_1, d_1) = \gcd(b_2, d_2) = 1$ and $b_1 d_2 < q$, $b_2 d_1 < q$;
+  \item $1 \le k_1, k_2 \le K_{\max} < m b_1 d_1$ and $\gcd(m b_1 d_1, q) = 1$;
+  \item $m b_1 d_1 \mid (k_1 q + 1)$ and $m b_2 d_2 \mid (k_2 q + 1)$.
+\end{enumerate}
+If $b_1 d_1^{-1} \equiv b_2 d_2^{-1} \pmod q$, then $(k_1, b_1, d_1) = (k_2, b_2, d_2)$.
+\end{lemma}
+
+\begin{proof}
+Since $0 < b_1 d_2, b_2 d_1 < q$, the congruence $b_1 d_2 \equiv b_2 d_1 \pmod q$
+implies $b_1 d_2 = b_2 d_1$ in $\N$, and coprimality yields $(b_1, d_1) = (b_2, d_2)$.
+Then $m b_1 d_1 \mid (k_1 - k_2)q$ with $\gcd(m b_1 d_1, q) = 1$ forces
+$m b_1 d_1 \mid |k_1 - k_2|$; since $|k_1 - k_2| < K_{\max} < m b_1 d_1$, we
+conclude $k_1 = k_2$ (\texttt{msplit\_injective}).
+\end{proof}
+
+\subsection{Bombieri--Vinogradov bound, totient sharpening, and full-\texorpdfstring{$\lcm$}{lcm} Euler product}\label{subsec:bv}
+
+Set
+\begin{equation}\label{eq:X0-Kmax}
+  X_0 := \exp\!\bigl((\log N)^{1/4}\bigr),
+  \qquad
+  K_{\max} := Z^C \le (\log N)^C.
+\end{equation}
+Let $Y$ be chosen in Section~\ref{subsec:sieve} with
+$\log Y \asymp (\log N)^{1/3}(\log\log N)^{-1/3}$, so
+$\log X_0 / \log Y \to 0$. Set $\mathcal{P} := \{q \text{ prime} : X_0 < q \le Y\}$,
+and partition $(X_0, Y]$ into complete $(1+\varepsilon)$-adic intervals
+$I_j = (X_j, (1+\varepsilon)X_j]$ with $X_j = X_0 (1+\varepsilon)^j \le Y/(1+\varepsilon)$
+($0 \le j < J$), setting $\omega_{r_0}(q) := 0$ on any final partial interval
+$(X_0(1+\varepsilon)^J, Y]$ below $Y$ (which defines $\omega_{r_0}(q)$ on all
+of $\mathcal{P}$ and preserves the lower bound on $A_{r_0}$). On each complete
+interval $I_j$ (writing $X = X_j$), set
+\[
+  U := \max\!\bigl(3,\; X^{\varepsilon_0}\bigr),
+  \qquad
+  V := X^{1/4 - \varepsilon_0},
+  \qquad
+  Q_0 := m V^2 = m X^{1/2 - 2\varepsilon_0}.
+\]
+For $N$ sufficiently large, every $X \ge X_0$ satisfies $m b d \le Q_0 < X < q$,
+$b_1 d_2 \le V^2 < q$, $K_{\max} \le (\log N)^C < m X_0^{2\varepsilon_0} \le m U^2 \le m b d$,
+and $Q_0 \le X^{1/2}(\log X)^{-B(A)}$ for the Bombieri--Vinogradov level
+$A := 8 C + 13$.
+
+For each prime $q \in I_j = (X, (1+\varepsilon)X]$, define $\omega_{r_0}(q)$ to
+be the number of distinct residue classes
+$h \equiv -M^{-1}(r_0 + b d^{-1}) \pmod q$ forbidden from $T_{u, r_0}$ by the
+selected witness triples $(k, b, d)$ satisfying $k \mid M$, $k \le K_{\max}$,
+$\gcd(k, m) = 1$, $U \le b, d \le V$, $\gcd(b, d) = 1$, $k \mid (r_0 d + b)$,
+and $m b d \mid (k q + 1)$. By definition,
+$\omega_{r_0}(q) \le K_{\max} V^2 \le K_{\max} q^{1/2}$; moreover, since every
+selected triple satisfies the hypotheses of Lemma~\ref{lem:msplit-inj},
+summing over $q \in (X, (1+\varepsilon)X]$ gives
+\begin{equation}\label{eq:scale-split}
+  \sum_{q \in (X, (1+\varepsilon)X]} \frac{\omega_{r_0}(q)}{q}
+  \ge \frac{\li((1+\varepsilon)X) - \li(X)}{(1+\varepsilon)X} \cdot \Sigma_{r_0}(X)
+      - \mathcal{E}_{r_0}(X),
+\end{equation}
+where
+\begin{align*}
+  \Sigma_{r_0}(X)
+  &:= \sum_{\substack{k \mid M,\; k \le K_{\max} \\ \gcd(k, m) = 1}}
+      \sum_{\substack{U \le b, d \le V \\ \gcd(b, d) = 1,\; k \mid r_0 d + b}}
+      \frac{1}{\varphi(m b d)}, \\
+  \mathcal{E}_{r_0}(X)
+  &:= \frac{1}{(1+\varepsilon)X}
+      \sum_{\substack{k \mid M,\; k \le K_{\max} \\ \gcd(k, m) = 1}}
+      \sum_{\substack{U \le b, d \le V \\ \gcd(b, d) = 1,\; k \mid r_0 d + b}}
+      \Bigl(\bigl|E\bigl((1+\varepsilon)X; m b d, a_{k,b,d}\bigr)\bigr| \\
+  &\qquad\qquad\qquad\qquad\qquad\qquad\qquad\qquad\quad
+          + \bigl|E(X; m b d, a_{k,b,d})\bigr|\Bigr),
+\end{align*}
+with $E(T; D, a) := \pi(T; D, a) - \li(T)/\varphi(D)$.
+
+\begin{lemma}[Uniform Bombieri--Vinogradov error bound]\label{lem:bv-err}
+Uniformly in $r_0 \in (\Z/M\Z)^\times$,
+\[
+  \sum_{j=0}^{J-1} \mathcal{E}_{r_0}(X_j)
+  \ll_{m,\varepsilon,\varepsilon_0,C} (\log N)^{-1}(\log\log N)^{1/2} = o(1).
+\]
+\end{lemma}
+
+\begin{proof}
+For each modulus $D \le Q_0$, the number $M(D)$ of valid triples $(k, b, d)$
+with $m b d = D$ satisfies $M(D) \le K_{\max} \tau(D) \le (\log N)^C \tau(D)$.
+By Cauchy--Schwarz, $\sum_{D \le Q_0} M(D)^2 / D \ll (\log N)^{2C}(\log X)^4$.
+By Brun--Titchmarsh ($\max_a |E(T; D, a)| \ll \frac{T}{\varphi(D)\log X}$),
+$D/\varphi(D) \ll \log\log X$, and the Bombieri--Vinogradov theorem at level
+$A = 8 C + 13$,
+\[
+  \sum_{D \le Q_0} D \max_{\gcd(a, D) = 1} |E(T; D, a)|^2
+  \ll \frac{T \log\log X}{\log X}
+      \sum_{D \le Q_0} \max_{\gcd(a, D) = 1} |E(T; D, a)|
+  \ll \frac{T^2 \log\log X}{(\log X)^{8 C + 14}}.
+\]
+Multiplying the square roots and dividing by $(1+\varepsilon)X \asymp T$ yields
+\[
+  \mathcal{E}_{r_0}(X) \ll (\log N)^C (\log\log X)^{1/2} (\log X)^{-(4C + 5)}.
+\]
+Summing over $\log X_j = (\log N)^{1/4} + j\log(1+\varepsilon)$ gives
+\[
+  \sum_{j=0}^{J-1} \mathcal{E}_{r_0}(X_j)
+  \ll (\log N)^C (\log\log N)^{1/2} \int_{(\log N)^{1/4}}^\infty t^{-(4C + 5)}\,dt
+  \ll (\log N)^{-1}(\log\log N)^{1/2}. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Totient sharpening and full-$\lcm$ Dedekind-$\psi$ asymptotic]\label{lem:dedekind}
+For all positive integers $m, b, d$, we have
+$\varphi(m b d) \le \varphi(m) b d$ (\texttt{phi\_mul\_le}). Moreover, uniformly
+in $r_0 \in (\Z/M\Z)^\times$ and $X \in [X_0, Y]$:
+\begin{enumerate}
+  \item[(a)] Restricting to $1 \le k \le Z$ ($\gcd(k, m) = 1$) yields
+  \[
+    \Sigma_{r_0}^{(Z)}(X)
+    \ge \frac{6 C_\psi^{\mathrm{all}}(m)}{\pi^2 \varphi(m)}
+        \left(\frac{1}{4} - 2\varepsilon_0\right)^2
+        (\log X)^2 \log Z + O_m\!\bigl((\log X)^2\bigr).
+  \]
+  \item[(b)] Summing over all $k \mid M$ with $k \le K_{\max} = Z^C$ and
+  $\gcd(k, m) = 1$ yields
+  \[
+    \Sigma_{r_0}(X)
+    \ge \bigl(e^\gamma - O(e^{-C})\bigr)
+        \frac{6 C_\psi^{\mathrm{all}}(m)}{\pi^2 \varphi(m)}
+        \left(\frac{1}{4} - 2\varepsilon_0\right)^2
+        (\log X)^2 \log Z + O_{m, C}\!\bigl((\log X)^2\bigr).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Partitioning $[0, m k)$ into $k$ residue blocks of length $m$ gives
+$\varphi(m k) \le \varphi(m) k$ (\texttt{phi\_mul\_le}), whence
+$\varphi(m b d)^{-1} \ge \varphi(m)^{-1}(b d)^{-1}$.
+
+For any fixed integer $k \mid M$ with $\gcd(k, m) = 1$, the conditions
+$\gcd(b, d) = 1$ and $k \mid (r_0 d + b)$ force $\gcd(d, k) = 1$. Expanding
+$\mathbf{1}_{\gcd(b, d) = 1} = \sum_{g \mid \gcd(b, d)} \mu(g)$ with $b = g b'$,
+$d = g d'$ and truncating at $G := X^{\varepsilon_0/2}$ yields
+\[
+  \sum_{\substack{U \le b, d \le V \\ \gcd(b, d) = 1,\; k \mid r_0 d + b}} \frac{1}{b d}
+  = \left(\frac{6}{\pi^2}\prod_{p \mid k} \frac{p^2}{p^2 - 1}\right)
+    \frac{\varphi(k)}{k^2}\left(\log\frac{V}{U}\right)^2
+    + O\!\bigl((\log X)^2 X^{-\varepsilon_0/3}\bigr),
+\]
+and for any $k = \prod_{p^e \parallel k} p^e$,
+\[
+  \left(\prod_{p \mid k} \frac{p^2}{p^2 - 1}\right) \frac{\varphi(k)}{k^2}
+  = \prod_{p^e \parallel k} \frac{1}{p^{e-1}(p + 1)}
+  = \frac{1}{\psi(k)}.
+\]
+For (a), summing $1/\psi(k)$ over $1 \le k \le Z$ with $\gcd(k, m) = 1$ has
+Dirichlet series $\zeta(s + 1) G_m^{\mathrm{all}}(s)$ with local factor at
+$s = 0$ equal to $(1 - 1/p)(1 + p/(p^2 - 1)) = 1 - 1/(p(p + 1))$
+(\texttt{\small msplit\_all\_k\_euler\_local}), giving
+$G_m^{\mathrm{all}}(0) = C_\psi^{\mathrm{all}}(m)$ and
+$\sum_{k \le Z,\, (k, m) = 1} \psi(k)^{-1} = C_\psi^{\mathrm{all}}(m)\log Z + O_m(1)$.
+
+For (b), summing $1/\psi(k)$ over all divisors $k \mid M$ coprime to $m$
+factors into the finite Euler product
+\begin{align*}
+  \sum_{\substack{k \mid M \\ \gcd(k, m) = 1}} \frac{1}{\psi(k)}
+  &= \prod_{\substack{p \le Z \\ p \nmid m}}
+     \left(1 + \sum_{e=1}^{\lfloor \log Z / \log p \rfloor} \frac{1}{p^{e-1}(p + 1)}\right) \\
+  &= \bigl(1 + O(Z^{-1/2}/\log Z)\bigr)
+     \prod_{p \le Z}\left(1 - \frac{1}{p}\right)^{-1}
+     \cdot \frac{\varphi(m)}{m}
+     \prod_{\substack{p \le Z \\ p \nmid m}} \left(1 - \frac{1}{p(p + 1)}\right) \\
+  &= \bigl(e^\gamma + o(1)\bigr) C_\psi^{\mathrm{all}}(m) \log Z
+\end{align*}
+by Mertens's third theorem; here writing $e_p := \lfloor \log Z / \log p \rfloor$
+gives relative truncation error $\ll \frac{1}{p^{e_p - 1}(p^2 - 1)} \ll Z^{-1}$
+for each of the $\pi(\sqrt{Z}) \ll Z^{1/2}/\log Z$ primes $p \le \sqrt{Z}$, and
+$\frac{1}{p^2 + p - 1} \ll p^{-2}$ for $\sqrt{Z} < p \le Z$ (where $e_p = 1$),
+whose total sum over all $p \le Z$ is $O(Z^{-1/2}/\log Z)$ by the prime number
+theorem. Finally, Rankin's trick with $\sigma_1 := (\log Z)^{-1}$ gives
+\[
+  \sum_{\substack{k \mid M \\ k > Z^C}} \frac{1}{\psi(k)}
+  \le Z^{-C \sigma_1} \prod_{p \le Z}\left(1 + \sum_{e=1}^\infty \frac{p^{e\sigma_1}}{p^{e-1}(p + 1)}\right)
+  \ll e^{-C} \log Z,
+\]
+completing (b).
+\end{proof}
+
+Summing \eqref{eq:scale-split} over all $(1+\varepsilon)$-adic scales
+$X_j \in [X_0, Y]$ via Lemmas~\ref{lem:bv-err} and~\ref{lem:dedekind}, and
+letting $\varepsilon, \varepsilon_0 \to 0^+$ and $C \to \infty$, gives:
+
+\begin{proposition}[Full-$\lcm$ sifting weight]\label{prop:weight-A}
+For every $\delta' > 0$ and all sufficiently large $N$, uniformly in
+$r_0 \in (\Z/M\Z)^\times$,
+\begin{equation}\label{eq:weight-A}
+  A_{r_0} := \sum_{q \in \mathcal{P}} \frac{\omega_{r_0}(q)}{q}
+  \ge \bigl(\kappa_{\mathrm{lcm}}^{(\mathrm{full})}(m) - \delta'\bigr)
+      (\log Y)^2 \log\log N,
+  \qquad
+  \kappa_{\mathrm{lcm}}^{(\mathrm{full})}(m) := \frac{3 e^\gamma C_\psi^{\mathrm{all}}(m)}{16 \pi^2 \varphi(m)}.
+\end{equation}
+\end{proposition}
+
+\subsection{Montgomery--Vaughan large sieve and Gronwall multiplier bound}\label{subsec:sieve}
+
+Fix $u \le N^\eta$ and $r_0 \in (\Z/M\Z)^\times$, and set
+$Q := \lfloor H^{1/2} \rfloor$, so $\log Q \ge (\frac{1}{2} - 1.02\eta)\log N - O(1)$.
+By the Montgomery--Vaughan large sieve~\cite{Montgomery1968,MontgomeryVaughan1973},
+\begin{equation}\label{eq:montgomery}
+  |T_{u, r_0}| \le \frac{H + Q^2}{L_{r_0}(Q)}
+  \le \frac{2 X_{\mathrm{sub}}/M + 2}{L_{r_0}(Q)},
+  \qquad
+  L_{r_0}(Q) := \sum_{\substack{h \le Q \\ p \mid h \implies p \in \mathcal{P}}}
+                \mu^2(h) \prod_{p \mid h} \frac{\omega_{r_0}(p)}{p - \omega_{r_0}(p)}.
+\end{equation}
+For $Y := Q^{1/s}$, every squarefree product of $s$ distinct primes from
+$\mathcal{P}$ is $\le Q$, so $L_{r_0}(Q) \ge e_s$. By inclusion--exclusion,
+$A_{r_0}^s \le s!\, e_s + \binom{s}{2} S_2 A_{r_0}^{s-2}$, where
+$S_2 := \sum_{q \in \mathcal{P}}(\omega_{r_0}(q)/q)^2 \le K_{\max} X_0^{-1/2} A_{r_0}$
+(since $\omega_{r_0}(q) \le K_{\max} V^2 \le K_{\max} q^{1/2}$), whence
+$s^2 S_2 / (2 A_{r_0}^2) \ll (\log N)^{C + 2} \exp(-\frac{1}{2}(\log N)^{1/4}) = o(1)$
+and $L_{r_0}(Q) \ge \frac{1}{2} A_{r_0}^s / s!$ for all large $N$. Setting
+$\tilde{\kappa} := \kappa_{\mathrm{lcm}}^{(\mathrm{full})}(m) - \delta'$ and
+choosing
+$s := \bigl\lfloor (e^{-2} \tilde{\kappa}\, (\log Q)^2 \log\log N)^{1/3} \bigr\rfloor$
+gives $\log Y = (\log Q)/s \asymp (\log N)^{1/3}(\log\log N)^{-1/3}$ and, by
+Stirling's inequality,
+\[
+  L_{r_0}(Q) \ge W(N) := \exp\!\Bigl(\bigl(c_{\mathrm{lcm}}^{(\mathrm{full})}(m) - \delta\bigr)
+  (\log N)^{2/3}(\log\log N)^{1/3}\Bigr)
+\]
+uniformly in $u \le N^\eta$ and $r_0 \in (\Z/M\Z)^\times$. Inserting
+\eqref{eq:montgomery} into \eqref{eq:msplit-sum} and applying \eqref{eq:phi-lcm}
+gives
+\[
+  \#\{n = u v \in \mathcal{E}_m \cap [2, N] : u \le N^\eta\}
+  \ll N^\eta + \frac{N}{W(N)} \cdot \frac{\varphi(M)}{M} \sum_{P^+(u) \le Z} \frac{1}{u}
+  = N^\eta + \frac{N}{W(N)} \ll \frac{N}{W(N)},
+\]
+which combined with \eqref{eq:rankin-tail} proves \eqref{eq:super-vaughan}.
+
+Finally, for Theorem~\ref{thm:vaughan}(ii), any splitting modulus
+$M \le N^{1-\varepsilon}$ satisfies
+\[
+  \sum_{\substack{k \mid M \\ \gcd(k, m) = 1}} \frac{1}{\psi(k)}
+  \le \sum_{k \mid M} \frac{1}{k}
+  = \frac{\sigma(M)}{M}
+  \le \bigl(e^\gamma + o(1)\bigr) \log\log N
+\]
+by Gronwall's theorem~\cite{Gronwall1913} (for bounded $M$,
+$\sigma(M)/M = O(1) = o(\log\log N)$---with $M = 1$ giving multiplier
+sum~$1$---while for $M \ge 3$ growing,
+$\sigma(M)/M \le (e^\gamma + o(1))\log\log M \le (e^\gamma + o(1))\log\log N$).
+For the full-$\lcm$ modulus $M = \lcm(1, \dots, Z)$ of
+Proposition~\ref{prop:weight-A}, optimizing our resulting lower bound
+$L_{r_0}(Q) \ge \frac{1}{2} A_{r_0}^s / s!$ at a general level $Q = N^\theta$
+($\theta \in (0, 1)$) rescales $s$ by $\theta^{2/3}$, yielding the saving
+$1/L_{r_0}(Q) \le \exp(-c\,\theta^{2/3}(\log N)^{2/3}(\log\log N)^{1/3})$
+(while the numerator $H + Q^2$ in \eqref{eq:montgomery} still enters the
+exceptional-set count). This completes the proof of Theorem~\ref{thm:vaughan}. \qed
+
+\begin{remark}[Exact $1/\varphi(m b d)$ Euler product collapse]\label{rem:exact-phi}
+To obtain a weighted lower bound using the exact factor $1/\varphi(m b d)$
+instead of $\varphi(m)^{-1}(b d)^{-1}$ in Lemma~\ref{lem:dedekind}, fix a
+cutoff $L_0 \ge 1$ and retain the strictly positive factors $(1 - 1/\ell)^{-1}$
+only for primes $\ell \le L_0$ with $\ell \mid b d$ and $\ell \nmid m$:
+\[
+  \frac{1}{\varphi(m b d)}
+  \ge \frac{1}{\varphi(m) b d}
+      \prod_{\substack{\ell \mid b d,\; \ell \nmid m \\ \ell \le L_0}}
+      \left(1 - \frac{1}{\ell}\right)^{-1}
+  = \frac{1}{\varphi(m) b d}
+    \sum_{\substack{t \mid b d \\ \gcd(t, m) = 1,\; P^+(t) \le L_0}}
+    \frac{\mu^2(t)}{\varphi(t)}.
+\]
+Since $k \mid (r_0 d + b)$ and $\gcd(b, d) = 1$ force $\gcd(k, b d) = 1$, every
+contributing squarefree $t \mid b d$ satisfies $\gcd(k, t) = 1$. Evaluating the
+finitely many residue-class sums over $t \le \prod_{\ell \le L_0}\ell$ by the
+Chinese remainder theorem decouples the primes $\ell \le L_0$: at each
+$\ell \nmid m$ ($\ell \le L_0$), the $\ell \nmid k$ pairs contribute
+$(1 - \ell^{-1})^2 + 2\ell^{-1}(1 - \ell^{-1})\cdot (1 - \ell^{-1})^{-1} = 1 + \ell^{-2}$
+while $\ell^e \parallel k$ ($e \ge 1$) contributes
+$\sum_{e \ge 1}(\ell - 1)\ell^{-(e+1)} = \ell^{-1}$, so their sum times
+$(1 - \ell^{-1})$ collapses to $1 - \ell^{-3}$; at each $\ell \mid m$,
+$(1 - \ell^{-1})^{-1}(1 - \ell^{-2})(1 - \ell^{-1}) = 1 - \ell^{-2}$.
+For fixed $L_0$, the extra weight is uniformly bounded by
+$\prod_{\ell \le L_0}(1 - 1/\ell)^{-1}$, so the discarded multiplier tail
+$k > Z^C$ contributes at most $O_{L_0}(e^{-C}\log Z)$ by Rankin's trick.
+Choosing $L_0$ large first, then $C = C(L_0, \delta)$ large, and finally $N$
+sufficiently large (using positivity of the omitted factors $\ell > L_0$)
+yields the full Euler product
+$\frac{1}{m}\prod_{\ell \mid m}(1 - \ell^{-2})\prod_{\ell \nmid m}(1 - \ell^{-3})$
+in place of $\frac{6}{\pi^2\varphi(m)} C_\psi^{\mathrm{all}}(m)$, raising the
+full-$\lcm$ constants to
+$c_{\mathrm{exact}}(4) = 0.208499\ldots > 0.2084$ and
+$c_{\mathrm{exact}}(5) = 0.201544\ldots > 0.2015$.
+\end{remark}
+
+\section{Computational Verification and Auxiliary Lean~4 Formalization}\label{sec:verify}
+
+All computational audits and auxiliary Lean~4 files are packaged as
+zero-dependency reproducible artifacts accompanying this paper.
+
+\subsection{Exact rational and quadratic-field Python verifiers}\label{subsec:py-verifiers}
+
+Four zero-dependency Python~3 standard-library scripts in \texttt{verifier/}
+perform exact arithmetic checks over $\Q$, $\Q(\sqrt{43})$, and $\Q(\sqrt{33})$
+with zero floating-point constants or assertions (\texttt{float(\dots)}
+conversions are executed solely for printed decimal display):
+\begin{enumerate}
+  \item \texttt{verify\_pade\_and\_dual.py} checks
+  $S_{R_0, K}\det(M_{\mathrm{orig}}) = \det(M_{\mathrm{red}}) \ne 0$ and all
+  negative-binomial remainders \eqref{eq:neg-binom-rem} identically in $\Q$ on
+  one constructed matrix for each of the five sizes
+  $(R_0, K) \in \{(1,3), (1,4), (2,3), (3,4), (4,5)\}$ (up to $35 \times 35$),
+  checks the $K_{\mathrm{par}} = 0, v \ne 0$ parabola identity of
+  Lemma~\ref{lem:conic} on $982/982$ random integer parabolas, and verifies
+  $E_{45, 55} = 6760/11657 < 29/50$ and
+  $579119/10^6 < E_{\mathrm{BP}} < 579120/10^6 < 29/50$ via exact integer
+  squared inequalities.
+  \item \texttt{dual\_cert\_29\_50.py} performs exact $4 \times 4$ rational
+  vertex enumeration across all $21$ sub-branches of the Bombieri--Pila
+  polytope, supplying the sharper global rational maximum
+  $E_{45, 55} = 6760/11657 < 29/50$ and
+  $E_{10000, 12104} = 618382572/1067790805$ (within $10^{-5}$ of $E_{\mathrm{BP}}$,
+  checked identically in $\Q(\sqrt{43})$), together with the outer-relaxed
+  limiting LP maximum $\max E = 773/1347 < 575/1000 < E_{\mathrm{BP}}$ across
+  all $20$ inactive sub-branches and the exact $\Q(\sqrt{43})$ $4$-term dual
+  identity on the active branch.
+  \item \texttt{verify\_plucker\_and\_sub47.py} tests the exact monomial
+  count $S = \Delta M + 1 - \binom{\Delta - 1}{2}$ and exact $r$-adic Pl\"ucker
+  coefficient divisibility on example curves across degrees
+  $\Delta \in \{3, 4, 5\}$ ($q = 10007$; the smooth examples (a), (b), (d),
+  (e), (f) evaluate points lifted modulo $r^{40}$, whereas the separate
+  multi-prime smooth-disk covering argument is proved in Lemma~\ref{lem:bhb}):
+  (a)~the smooth cubic $q + y^2 + y + x y + x^3 = 0$
+  ($v_q(\det) = \binom{M - 1}{2} \in \{1, 6, 15, 28\}$ for $M \in \{3, 5, 7, 9\}$);
+  (b)~the unshifted interior cubic $F_3(x, y) = q x y + x^3 + y^2 + 1 = 0$
+  (dropping to $v_q = 9 < 15$ at $M = 7$ and $10 < 28$ at $M = 9$) versus the
+  exact unmodified shifted curve $F_3(u + 4, v + 14)$ with prime constant term
+  $c_* = F_3(4, 14) = 560653$, where $v_{c_*}(\det) = \binom{M - 1}{2}$
+  identically;
+  (c)~the genuinely singular nodal cubic over $\Q$,
+  $y^2 - (x - q)^2(x - q + 1) = 0$ (node at $(q, 0)$, $v_q(c_*) = 2$),
+  evaluated on exact integer points $(q + t^2 - 1,\, t(t^2 - 1)) \in \Z^2$
+  and verified by both exact Bareiss integer determinants and modular
+  elimination ($v_q(\det) = 2\binom{M - 1}{2} \in \{2, 12, 30\}$ for
+  $M \in \{3, 5, 7\}$, with modular elimination explicitly returning a lower
+  bound whenever precision is exhausted);
+  (d)~the smooth elliptic curve $q^2 + y^2 - x^3 = 0$ ($v_q(c_*) = 2$,
+  $v_q(\det) = 2\binom{M - 1}{2} \in \{2, 12, 30\}$);
+  (e)~the exact unmodified shifted quartic $F_4(u + 2, v + 2)$ from
+  $F_4(x, y) = q x^2 y + y^2 + x^4 + 1 = 0$ with prime constant term
+  $c_4 = F_4(2, 2) = 80077$ ($v_{c_4}(\det) = \binom{M - 2}{2} \in \{1, 6, 15\}$
+  for $M \in \{4, 6, 8\}$); and
+  (f)~the Type-I-like quintic $q + y^2 + x y + x^5 = 0$ ($\Delta = 5$,
+  $\deg_y = 2$, $v_q(\det) = \binom{M - 3}{2} \in \{1, 6, 15\}$ for
+  $M \in \{5, 7, 9\}$). It also checks $3\gamma_{\mathrm{opt}}^2 - 3\gamma_{\mathrm{opt}} - 2 = 0$,
+  $88 E_\infty^2 - 66 E_\infty + 9 = 0$, and
+  $570837/10^6 < E_\infty < 570838/10^6 < 4/7$ identically in $\Q(\sqrt{33})$.
+  \item \texttt{dual\_cert\_4\_7.py} performs exact $4 \times 4$ rational
+  vertex enumeration across all $30$ sub-branches of the weighted-height
+  polytope, supplying the sharper global rational optima
+  \begin{align*}
+    E_{72, 105} &= \frac{34089}{59665} = 0.57133998\ldots < \frac{4}{7}, &
+    E_{80, 117} &= \frac{253059}{442966} = 0.57128312\ldots, \\
+    E_{2000, 2915} &= \frac{62976693}{110319862} = 0.57085543\ldots, &
+    E_{10000, 14574} &= \frac{2623728451}{4596250634} = 0.57084103\ldots,
+  \end{align*}
+  together with the outer-relaxed limiting LP maximum
+  $\max E = 52793/92500 < 5708/10000 < E_\infty$ across all $29$ inactive
+  sub-branches and the exact $\Q(\sqrt{33})$ $(9, 6, 7)$ dual identity on the
+  active branch.
+\end{enumerate}
+
+\subsection{C++20 \texorpdfstring{$M$}{M}-splitting benchmarks}\label{subsec:cpp-bench}
+
+Two multithreaded C++20 benchmarks in \texttt{verifier/},
+\texttt{vaughan\_msplit\_bench.cpp} and \texttt{lcm\_msplit\_bench.cpp},
+explicitly enumerate all valid Type~II witness triples $(k, b, d)$ satisfying
+$k \le Z$, $b^2, d^2 < q$, and $Z < m b d < q$ across all $13{,}545$ primes
+$q \in [2{,}000,\, 150{,}000]$ for $m = 4$ and $m = 5$, checking every
+forbidden residue class modulo $q$ for collisions and checking Schinzel's
+quadratic-residue condition $\bigl(\frac{-b d^{-1}}{q}\bigr) = -1$ on the
+forbidden residue $v \equiv -b d^{-1} \pmod q$ for $m = 4, r_0 = 1$. Across the
+$16$ squarefree $r_0 = 1$ rows in \texttt{vaughan\_msplit\_results.txt}
+($4{,}127{,}336$ total witness occurrences), the $7$ residue-uniformity runs at
+$m = 4, Z = 53$ ($2{,}251{,}861$ witness occurrences across
+$r_0 \in \{1, 59, 61, 67, 59^2, 61^2, 67^2\}$, including a repeated $r_0 = 1$
+setting, with $A_{r_0} \in [7.773, 7.933]$ across those seven sampled residues),
+and the $10$ full-$\lcm$ rows displayed in Table~\ref{tab:lcm-bench}
+($2{,}706{,}488$ total witness occurrences), there are identically $0$
+collisions and $100.00\%$ of all checked $m = 4, r_0 = 1$ forbidden residues
+satisfy $\bigl(\frac{-b d^{-1}}{q}\bigr) = -1$.
+
+\begin{table}[htbp]
+\centering
+\caption{Empirical comparison of squarefree vs.\ full-$\lcm$ $M$-splitting over
+all $13{,}545$ primes $q \in [2{,}000,\, 150{,}000]$ ($r_0 = 1$): sifting
+weights $A_{\mathrm{sf}}$ and $A_{\mathrm{all}}$, empirical vs.\ theoretical
+Dedekind-$\psi$ gain, full-$\lcm$ witnesses, collisions, and Schinzel QR check.}
+\label{tab:lcm-bench}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$m$ & $Z$ & $A_{\mathrm{sf}}$ & $A_{\mathrm{all}}$ & Emp.\ Gain & Theory Gain & Witnesses & Coll.\ / QR \\
+\midrule
+$4$ & $1$  & $4.24348$ & $4.24348$ & $1.0000\times$ & $1.0000\times$ & $168{,}937$ & $0$ / $100.00\%$ \\
+$4$ & $9$  & $6.48555$ & $6.79756$ & $1.0481\times$ & $1.0541\times$ & $268{,}286$ & $0$ / $100.00\%$ \\
+$4$ & $19$ & $7.58392$ & $7.89594$ & $1.0411\times$ & $1.0452\times$ & $314{,}149$ & $0$ / $100.00\%$ \\
+$4$ & $31$ & $7.76718$ & $8.30434$ & $1.0692\times$ & $1.0729\times$ & $333{,}615$ & $0$ / $100.00\%$ \\
+$4$ & $53$ & $7.93272$ & $8.54357$ & $1.0770\times$ & $1.0813\times$ & $348{,}888$ & $0$ / $100.00\%$ \\
+\midrule
+$5$ & $1$  & $3.19936$ & $3.19936$ & $1.0000\times$ & $1.0000\times$ & $127{,}784$ & $0$ / --- \\
+$5$ & $9$  & $5.28109$ & $6.10831$ & $1.1566\times$ & $1.1860\times$ & $239{,}974$ & $0$ / --- \\
+$5$ & $19$ & $6.17539$ & $7.15224$ & $1.1582\times$ & $1.2123\times$ & $282{,}843$ & $0$ / --- \\
+$5$ & $31$ & $6.40539$ & $7.52504$ & $1.1748\times$ & $1.2251\times$ & $300{,}353$ & $0$ / --- \\
+$5$ & $53$ & $6.75219$ & $7.97301$ & $1.1808\times$ & $1.2404\times$ & $321{,}659$ & $0$ / --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Auxiliary standalone Lean~4 formalization inventory}\label{subsec:lean-audit}
+
+Three zero-dependency Lean~4 proof files in \texttt{lean/} ($116$ theorem
+declarations total across the three files, including helper theorems) compile
+standalone via \texttt{lean/verify\_lean.sh} (tested on Lean~4.35.0 with zero
+errors, zero warnings, zero \texttt{sorry}, zero \texttt{admit}, zero
+\texttt{native\_decide}, and standard core axioms only):
+\begin{itemize}
+  \item \texttt{ErdosStraus712.lean} ($1{,}286$ lines, $73$ theorem
+  declarations, $9.25\,\mathrm{s}$):
+  constructive Type~I and Type~II solution maps
+  (\texttt{\small typeI\_yields\_sol}, \texttt{\small typeII\_yields\_sol}),
+  divisor identities, first-principles $n \times n$ integer determinant and
+  Leibniz bound library (\texttt{\small det\_leibniz\_bound}), concrete $(1, 3)$
+  [$7 \times 7$] Pad\'e--Vandermonde reduction
+  (\texttt{\small det7\_pade\_reduction}, together with
+  \texttt{\small pade\_det7\_vanishes} assuming the Leibniz magnitude bound),
+  integer LP implications for $2/5$ (assuming the four Type~II exponent
+  inequalities, \texttt{\footnotesize typeII\_exponent\_two\_fifths}), $3/5$,
+  and $7/12$, and Mordell's covering system modulo $840$.
+  \item \texttt{ErdosStrausMsplitSub712.lean} ($907$ lines, $22$ theorem
+  declarations with $19$ headline results in Table~\ref{tab:lean},
+  $5.06\,\mathrm{s}$):
+  $M$-splitting divisor closure, coprimality, distinct Type~II witnesses,
+  zero-collision injectivity, the constant-$Q$ divisibility step of
+  linear-in-$c$ elimination (\texttt{\small linear\_c\_zero\_calculus\_killer}),
+  Stage~1 shift and $(1, 4)$ quartic remainder, conic, Pell, parabola, and
+  linear-hyperbola identities, the finite $(45, 55)$ integer LP threshold
+  $50 E \le 29 P$ (plus vertex arithmetic at $6760/11657$), and the
+  outer-bracket limiting LP bound $E \le 0.575 P$ across all $20$ inactive
+  sub-branches (using at most \texttt{propext} and \texttt{Quot.sound}, zero
+  \texttt{Classical.choice}).
+  \item \texttt{ErdosStrausSub47Lcm.lean} ($570$ lines, $21$ theorem
+  declarations with $10$ headline results in Table~\ref{tab:lean},
+  $4.74\,\mathrm{s}$):
+  the arbitrary-degree polynomial-root Cauchy weighted-height inequality,
+  $(1, 5)$ quintic remainder, the finite $(72, 105)$ integer LP threshold
+  $7 E \le 4 P$ (plus vertex arithmetic at $34089/59665$), the outer-bracket
+  limiting LP bound $E \le 0.5708 P$ across all $29$ inactive sub-branches,
+  radical bracket bounds for $E_\infty$ and $\alpha_{\mathrm{opt}}$,
+  full-$\lcm$ local Euler factor, $\varphi(m k) \le \varphi(m) k$, and prime
+  coprimality.
+\end{itemize}
+
+\emph{Explicit formalization scope.} Neither Theorem~\ref{thm:pointwise} nor
+Theorem~\ref{thm:vaughan} is proved end-to-end in Lean~4. Specifically, Lean
+certifies the finite global thresholds $29/50$ and $4/7$ and inactive-branch
+bounds $0.575$ and $0.5708$ under the LP hypotheses (plus particular vertex
+arithmetic and the constant-$Q$ divisibility step of linear-in-$c$ elimination),
+whereas Python exact-rational vertex enumeration supplies the sharper global
+rational maxima $6760/11657$, $34089/59665$, $773/1347$, and $52793/92500$.
+The following parts of the paper are proved or cited in prose rather than
+formalized in Lean~4: the converse classification of all solutions to
+\eqref{eq:ess} into Types~I and~II; the resultant ($\deg Q \ge 1$) case and
+solution counts of Theorem~\ref{thm:zero-calc}; the derivation of the dyadic
+divisor and curve-counting inequalities from the local system; the general
+$(R_0, K)$ determinant reduction of Lemma~\ref{lem:pade-general} beyond $(1, 3)$
+(checked on one constructed matrix per size up to $35 \times 35$ in
+\texttt{verify\_pade\_and\_dual.py}, while Lean's
+\texttt{pade\_45\_55\_exact\_coeffs} and \texttt{pade\_72\_105\_exact\_coeffs}
+evaluate \eqref{eq:lambda-general}); the binomial shift step of
+Lemma~\ref{lem:weighted-height}; Grassmann--Pl\"ucker duality and the
+multi-prime curve bound of Lemma~\ref{lem:bhb}; Gronwall's theorem; and all
+cited analytic sieve and curve-counting inputs (Bombieri--Vinogradov, the
+Montgomery--Vaughan large sieve, Mertens's and Rankin's estimates, and
+Bombieri--Pila's theorem). Table~\ref{tab:lean} lists the $19$ and $10$
+selected headline theorems from the latter two files ($22$ and $21$ theorem
+declarations total, respectively).
+
+\begin{table}[htbp]
+\centering
+\caption{Selected headline theorems and axiom audit in Lean~4.35.0: $19$ of
+$22$ declarations in \texttt{\footnotesize ErdosStrausMsplitSub712.lean}
+($5.06\,\mathrm{s}$) and $10$ of $21$ in
+\texttt{\footnotesize ErdosStrausSub47Lcm.lean} ($4.74\,\mathrm{s}$).}
+\label{tab:lean}
+\scriptsize
+\renewcommand{\arraystretch}{0.84}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Theorem & Mathematical Role & Axioms \\
+\midrule
+\texttt{divisor\_closure\_distinct} & Distinct sol.\ for $v \implies$ distinct sol.\ for $u v$ & \texttt{[propext]} \\
+\texttt{msplit\_coprime\_k\_mbd} & $\gcd(k, m b d) = 1$ (Lemma~\ref{lem:msplit-witness}(a)) & \texttt{[propext, Quot.sound]} \\
+\texttt{msplit\_typeII\_distinct\_sol} & Distinct witness (Lemma~\ref{lem:msplit-witness}(b)) & \texttt{[propext, Quot.sound]} \\
+\texttt{msplit\_injective} & Zero-collision injectivity (Lemma~\ref{lem:msplit-inj}) & \texttt{[propext, Quot.sound]} \\
+\texttt{msplit\_dedekind\_euler\_local} & Squarefree factor $(p+2)(p-1) = p(p+1) - 2$ & \texttt{[propext, Quot.sound]} \\
+\texttt{typeI\_gcd\_a\_ell} & $r \ell = m a b^2 + 1 \implies \gcd(a, \ell) = 1$ & \texttt{[propext, Quot.sound]} \\
+\texttt{polyEval\_sub\_dvd} & $(w + N) \mid (P(w) - P(-N))$ in $\Z$ (at int.\ eval.) & \texttt{[propext, Quot.sound]} \\
+\texttt{linear\_c\_zero\_calculus\_killer} & $d \mid K$ and $(K = 0 \implies a \mid q_0)$ & \texttt{[propext, Quot.sound]} \\
+\texttt{pade\_shift\_general} & General $(R_0, K)$ Stage~1 shift identity & \texttt{[propext, Quot.sound]} \\
+\texttt{pade\_quartic\_remainder} & Exact $(1, 4)$ quartic Pad\'e remainder & \texttt{[propext, Quot.sound]} \\
+\texttt{conic\_complete\_square} & Conic reduction $Y^2 - \delta X^2 = \Delta_0$ & \texttt{[propext, Quot.sound]} \\
+\texttt{pell\_same\_residue\_unit\_norm} & Pell norm-$1$ unit quotient identity & \texttt{[propext, Quot.sound]} \\
+\texttt{parabola\_master} & All $3$ parabola regimes & \texttt{[propext, Quot.sound]} \\
+\texttt{linear\_hyperbola\_dichotomy} & Slope $\ge A/2$ vs.\ $4 D c_1 c_2 > A$ & \texttt{[propext, Quot.sound]} \\
+\texttt{pade\_45\_55\_exact\_coeffs} & Closed-form $(45, 55)$ reduction $/363$ & \emph{none} \\
+\texttt{typeI\_sub712\_twenty\_nine\_fiftieths} & Integer LP implication $50 E \le 29 P$ & \texttt{[propext, Quot.sound]} \\
+\texttt{typeI\_sub712\_limiting\_inactive\_branches} & Outer-bracket LP: $20$ inactive $\le 0.575 P$ & \texttt{[propext, Quot.sound]} \\
+\texttt{typeI\_sub712\_exact\_45\_55\_vertex} & Tight vertex $E/P = 6760/11657$ & \emph{none} \\
+\texttt{typeI\_sub712\_asymptotic\_limit\_bounds} & $0.579119 < E_{\mathrm{BP}} < 0.579120 < 29/50$ & \emph{none} \\
+\midrule
+\texttt{poly\_root\_weighted\_height\_lower\_bound} & $P(-N) = 0 \implies N \le k \max_{j < k}|c_j| L^j$ & \texttt{[propext, Choice, Quot]} \\
+\texttt{pade\_quintic\_remainder} & Exact $(1, 5)$ quintic Pad\'e remainder & \texttt{[propext, Quot.sound]} \\
+\texttt{pade\_72\_105\_exact\_coeffs} & Closed-form $(72, 105)$ reduction $/770$ & \emph{none} \\
+\texttt{typeI\_sub47\_four\_sevenths} & Integer LP implication $7 E \le 4 P$ & \texttt{[propext, Quot.sound]} \\
+\texttt{typeI\_sub47\_limiting\_inactive\_branches} & Outer-bracket LP: $29$ inactive $\le 0.5708 P$ & \texttt{[propext, Quot.sound]} \\
+\texttt{typeI\_sub47\_exact\_72\_105\_vertex} & Tight vertex $E/P = 34089/59665 < 4/7$ & \emph{none} \\
+\texttt{typeI\_sub47\_asymptotic\_sqrt33\_bounds} & $\alpha_{\mathrm{opt}} \in (0.09305, 0.09310)$ \& $E_\infty$ bracket & \emph{none} \\
+\texttt{msplit\_all\_k\_euler\_local} & Full-$\lcm$ local factor $1 - 1/(p(p+1))$ & \texttt{[propext, Quot.sound]} \\
+\texttt{phi\_mul\_le} & Totient bound $\varphi(m k) \le \varphi(m) k$ & \texttt{[propext, Quot.sound]} \\
+\texttt{msplit\_prime\_coprime\_M} & $\gcd(p, M) = 1$ for primes $p > Z$ & \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\smallskip
+\par\noindent\footnotesize\emph{Note:} \texttt{[propext, Choice, Quot]} abbreviates
+\texttt{[propext, Classical.choice, Quot.sound]} (on Lean~4.34.1,
+\texttt{poly\_root\_weighted\_height\_lower\_bound} uses only
+\texttt{[propext, Quot.sound]}); $K := P(-N) - b q_0$.
+\end{table}
+
+\FloatBarrier
+
+\begin{thebibliography}{16}
+
+\bibitem{BloomElsholtz2022}
+T.~F.~Bloom and C.~Elsholtz,
+\emph{Egyptian fractions},
+Nieuw Arch. Wiskd. (5) \textbf{23} (2022), no.~4, 237--245
+(\texttt{arXiv:2210.04496}).
+
+\bibitem{BombieriPila1989}
+E.~Bombieri and J.~Pila,
+\emph{The number of integral points on arcs and ovals},
+Duke Math. J. \textbf{59} (1989), no.~2, 337--357.
+
+\bibitem{Browning2009}
+T.~D.~Browning,
+\emph{Quantitative Arithmetic of Projective Varieties},
+Progress in Mathematics, vol.~277, Birkh\"auser, Basel, 2009.
+
+\bibitem{BrowningElsholtz2011}
+T.~D.~Browning and C.~Elsholtz,
+\emph{The number of representations of rationals as a sum of unit fractions},
+Illinois J. Math. \textbf{55} (2011), no.~2, 685--696.
+
+\bibitem{BrowningHeathBrown2005}
+T.~D.~Browning and D.~R.~Heath-Brown,
+\emph{Plane curves in boxes and equal sums of two powers},
+Math. Z. \textbf{251} (2005), no.~2, 233--247.
+
+\bibitem{CCDN2020}
+W.~Castryck, R.~Cluckers, P.~Dittmann, and K.~H.~Nguyen,
+\emph{The dimension growth conjecture, polynomial in the degree and without logarithmic factors},
+Algebra \& Number Theory \textbf{14} (2020), no.~8, 2261--2294.
+
+\bibitem{Dahan2026}
+Dahan,
+preprint, November 2026, \texttt{arXiv:2611.08717}.
+
+\bibitem{ElsholtzPlanitzer2020}
+C.~Elsholtz and S.~Planitzer,
+\emph{The number of solutions of the Erd\H{o}s--Straus equation and sums of $k$ unit fractions},
+Proc. Roy. Soc. Edinburgh Sect. A \textbf{150} (2020), no.~3, 1401--1427
+(\texttt{arXiv:1805.02945}).
+
+\bibitem{ElsholtzTao2013}
+C.~Elsholtz and T.~Tao,
+\emph{Counting the number of solutions to the Erd\H{o}s--Straus equation on unit fractions},
+J. Aust. Math. Soc. \textbf{94} (2013), no.~1, 50--105
+(\texttt{arXiv:1107.1010}).
+
+\bibitem{Gronwall1913}
+T.~H.~Gronwall,
+\emph{Some asymptotic expressions in the theory of numbers},
+Trans. Amer. Math. Soc. \textbf{14} (1913), no.~1, 113--122.
+
+\bibitem{KandukooriRameshKumar2026}
+Kandukoori, Ramesh, and Kumar,
+public preprint and Lean~4 package, July 2026,
+\url{https://github.com/sushaan-k/erdos-straus-lean}.
+
+\bibitem{Montgomery1968}
+H.~L.~Montgomery,
+\emph{A note on the large sieve},
+J. London Math. Soc. \textbf{43} (1968), 93--98.
+
+\bibitem{MontgomeryVaughan1973}
+H.~L.~Montgomery and R.~C.~Vaughan,
+\emph{The large sieve},
+Mathematika \textbf{20} (1973), no.~2, 119--134.
+
+\bibitem{Trybushnyi2026}
+Trybushnyi,
+preprint and Zenodo supplement, November 2026, \texttt{arXiv:2611.14167},
+\url{https://doi.org/10.5281/zenodo.24017156}.
+
+\bibitem{Vaughan1970}
+R.~C.~Vaughan,
+\emph{On a problem of Erd\H{o}s, Straus and Schinzel},
+Mathematika \textbf{17} (1970), 193--198.
+
+\bibitem{Walsh2015}
+M.~N.~Walsh,
+\emph{Bounded rational points on curves},
+Int. Math. Res. Not. IMRN \textbf{2015} (\texttt{arXiv:1308.0574}).
+
+\end{thebibliography}
+
+\end{document}

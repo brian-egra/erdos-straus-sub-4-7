@@ -1,0 +1,33 @@
+=== M-SPLITTING LARGE-SIEVE WITNESS & ZERO-COLLISION BENCHMARK ===
+Prime range q in [2000, 150000], count = 13545
+
+--- m = 4 (r0 = 1, reduced square residue mod M) ---
+    Z       A(r0=1)  Ratio vs Z=1  Theory sum1/psi    TotalHits  Collisions   QR_Obst_OK
+    1       4.24348        1.0000           1.0000       168937           0      100.00%
+    5       5.89292        1.3887           1.4167       233396           0      100.00%
+   11       6.86655        1.6181           1.6250       271173           0      100.00%
+   19       7.58392        1.7872           1.8437       301921           0      100.00%
+   31       7.76718        1.8304           1.9812       312316           0      100.00%
+   53       7.93272        1.8694           2.1668       324238           0      100.00%
+   89       7.83628        1.8467           2.3539       329771           0      100.00%
+  149       7.44081        1.7535           2.5324       326849           0      100.00%
+
+--- m = 5 (r0 = 1, reduced square residue mod M) ---
+    Z       A(r0=1)  Ratio vs Z=1  Theory sum1/psi    TotalHits  Collisions   QR_Obst_OK
+    1       3.19936        1.0000           1.0000       127784           0          N/A
+    5       4.64894        1.4531           1.5833       184177           0          N/A
+   11       5.57057        1.7412           1.8750       219079           0          N/A
+   19       6.17539        1.9302           2.0937       243919           0          N/A
+   31       6.40539        2.0021           2.2827       255794           0          N/A
+   53       6.75219        2.1105           2.5070       272341           0          N/A
+   89       6.71076        2.0975           2.7178       278064           0          N/A
+  149       6.45127        2.0164           2.9207       277577           0          N/A
+
+--- Uniformity across r0 mod M (m = 4, Z = 53, q in [2000, 150000]) ---
+  r0 =        1 (1^2) : A_{r0} = 7.93272, collisions = 0
+  r0 =    3481 (59^2) : A_{r0} = 7.84053, collisions = 0
+  r0 =    3721 (61^2) : A_{r0} = 7.77337, collisions = 0
+  r0 =    4489 (67^2) : A_{r0} = 7.87007, collisions = 0
+  r0 =     59 (nonsq) : A_{r0} = 7.85725, collisions = 0
+  r0 =     61 (nonsq) : A_{r0} = 7.83075, collisions = 0
+  r0 =     67 (nonsq) : A_{r0} = 7.77913, collisions = 0
